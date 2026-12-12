@@ -1,0 +1,118 @@
+import type React from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCreation, useMemoizedFn, useSize } from 'ahooks'
+import styles from './LeftSideBar.module.scss'
+import classNames from 'classnames'
+import { AuditCode } from '../AuditCode/AuditCode'
+import { YakitResizeBox } from '@/components/yakitUI/YakitResizeBox/YakitResizeBox'
+import { RunnerFileTree } from '../RunnerFileTree/RunnerFileTree'
+import useStore from '../hooks/useStore'
+import type { LeftSideBarProps, LeftSideType } from './LeftSideBarType'
+
+export const LeftSideBar: React.FC<LeftSideBarProps> = (props) => {
+  const { fileTreeLoad, onOpenEditorDetails, isUnShow, setUnShow, active, setActive, onFileTreeTabChange } = props
+  const { pageInfo } = useStore()
+  const [isOnlyFileTree, setOnlyFileTree] = useState<boolean>(false)
+  const [fileTreeTab, setFileTreeTab] = useState<string>('all')
+  const ref = useRef(null)
+  const getContainerSize = useSize(ref)
+  // 抽屉展示高度
+  const boxHeight = useMemo(() => {
+    return getContainerSize?.height || 400
+  }, [getContainerSize])
+
+  // 控制初始渲染的变量，存在该变量里的类型则代表组件已经被渲染
+  const rendered = useRef<Set<string>>(new Set(['audit']))
+
+  const onSetActive = useMemoizedFn((type: LeftSideType) => {
+    if (!rendered.current.has(type as string)) {
+      rendered.current.add(type as string)
+    }
+    setActive(type)
+  })
+
+  const onActiveTabChange = useMemoizedFn((tab: string) => {
+    setFileTreeTab(tab)
+    onFileTreeTabChange?.(tab as any)
+    // 规则生成占满左侧内容区，隐藏下方审计结果栏
+    if (tab === 'rule-generate') {
+      setOnlyFileTree(true)
+    } else if (!pageInfo?.Query) {
+      setOnlyFileTree(true)
+    } else {
+      setOnlyFileTree(false)
+    }
+  })
+
+  const ResizeBoxProps = useCreation(() => {
+    const p = {
+      firstRatio: '50%',
+      secondRatio: '50%',
+      firstMinSize: 250,
+      secondMinSize: 180,
+    }
+    if (isOnlyFileTree || fileTreeTab === 'rule-generate') {
+      p.firstRatio = '100%'
+      p.secondRatio = '0%'
+    }
+    return p
+  }, [isOnlyFileTree, fileTreeTab])
+
+  // 当跳转时打开，没有则关闭
+  useEffect(() => {
+    if (!pageInfo?.Query && fileTreeTab !== 'rule-generate') {
+      setOnlyFileTree(true)
+    }
+  }, [pageInfo, fileTreeTab])
+
+  const hideAuditSecond = isOnlyFileTree || fileTreeTab === 'rule-generate'
+
+  return (
+    <div
+      className={classNames(
+        styles['left-side-bar'],
+        {
+          [styles['folded']]: !active,
+        },
+        {
+          [styles['hidden']]: isUnShow,
+        },
+      )}
+      ref={ref}
+    >
+      {/* 侧边栏对应展示内容 */}
+      <div className={styles['left-side-bar-content']}>
+        {rendered.current.has('audit') && (
+          <div
+            className={classNames(styles['content-wrapper'], {
+              [styles['hidden-content']]: active !== 'audit' || isUnShow,
+            })}
+          >
+            <YakitResizeBox
+              isVer={true}
+              firstNodeStyle={{ padding: 0 }}
+              lineStyle={{ display: hideAuditSecond ? 'none' : '' }}
+              secondNodeStyle={{ padding: 0, display: hideAuditSecond ? 'none' : '' }}
+              firstNode={
+                <RunnerFileTree
+                  fileTreeLoad={fileTreeLoad}
+                  boxHeight={boxHeight}
+                  onActiveTabChange={onActiveTabChange}
+                />
+              }
+              secondNode={<AuditCode setOnlyFileTree={setOnlyFileTree} onOpenEditorDetails={onOpenEditorDetails} />}
+              {...ResizeBoxProps}
+            />
+          </div>
+        )}
+        {rendered.current.has('search') && (
+          <div
+            className={classNames(styles['content-wrapper'], {
+              [styles['hidden-content']]: active !== 'search' || isUnShow,
+            })}
+          ></div>
+        )}
+      </div>
+    </div>
+  )
+}

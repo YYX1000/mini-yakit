@@ -1,0 +1,140 @@
+{
+  "SystemConfig": {
+    "systemSettings": "System Settings",
+    "watermark": "Watermark",
+    "on": "On",
+    "off": "Off",
+    "watermarkContent": "Watermark Content",
+    "enterCustomWatermark": "Please enter custom watermark content",
+    "watermarkPlaceholder": "No more than 15 characters",
+    "default": "Default",
+    "custom": "Custom"
+  },
+  "SoftwareSettings": {
+    "projectManagement": "Project Management",
+    "remoteMode": "Remote Mode"
+  },
+  "SettingsPage": {
+    "searchPlaceholder": "Search",
+    "group": {
+      "preference": "Preferences",
+      "system": "System",
+      "ai": "AI"
+    },
+    "item": {
+      "general": "General",
+      "appearance": "Appearance",
+      "shortcut-key": "Keyboard Shortcuts",
+      "reverse": "Global Reverse",
+      "system-proxy": "System Proxy",
+      "global-config": "Global Config",
+      "right-click-plugins": "Right-Click Plugins",
+      "ai-config": "AI Config",
+      "ai-model": "Models",
+      "yak-mcp": "Yak MCP",
+      "http-header-visibility": "HTTP header visibility"
+    },
+    "general": {
+      "workspace": "Workspace",
+      "usedSpace": "Used: {{size}}",
+      "calculating": "Calculating...",
+      "openDirectory": "Open Directory",
+      "pluginSource": "Plugin Source",
+      "privateDomain": "Private Domain",
+      "required": "Required",
+      "setProxy": "Proxy",
+      "proxyHint": "Set a proxy when the plugin store is unreachable",
+      "proxyPlaceholder": "Set proxy"
+    },
+    "appearance": {
+      "theme": "Theme",
+      "followSystem": "System",
+      "light": "Light",
+      "dark": "Dark",
+      "mode": "Mode",
+      "classic": "Classic",
+      "classicDesc": "The previous menu and home layout",
+      "securityExpert": "Security Expert",
+      "securityExpertDesc": "Menus and pinned pages focus on common pentest tools",
+      "scan": "Scan",
+      "scanDesc": "Menus and home focus on scanning features",
+      "language": "Language",
+      "languageSetting": "Language",
+      "langZh": "Chinese (Simplified) 简体中文",
+      "langEn": "English",
+      "langZhTW": "Chinese (Traditional) 繁體中文"
+    },
+    "aiModel": {
+      "intelligent": "Primary model",
+      "lightweight": "Auxiliary model",
+      "vision": "Vision models"
+    },
+    "yakMcp": {
+      "openHistory": "Open call history",
+      "enableColumn": "Enabled",
+      "allSources": "All sources",
+      "statusFilter": "Tool status",
+      "allStatuses": "All statuses",
+      "enabledOnly": "Enabled",
+      "disabledOnly": "Disabled",
+      "searchPlaceholder": "Search name, description or server, e.g. screenshot",
+      "clearFilters": "Clear filters",
+      "resultCount": "{{count}} tools · {{enabled}} enabled",
+      "batchScope": "Current filter results only",
+      "enableResults": "Enable all",
+      "disableResults": "Disable all",
+      "batchProgress": "Updating {{completed}} / {{total}}",
+      "batchResult": "Update complete: {{success}} succeeded, {{failed}} failed",
+      "loadingTools": "Loading the full tool list…",
+      "configLoadFailed": "Could not load MCP settings. Retry before making changes.",
+      "retryConfig": "Retry loading settings",
+      "configSaveFailed": "MCP settings could not be saved. Your changes are kept for retry.",
+      "retrySaveConfig": "Retry saving settings",
+      "loadFailed": "Could not load tools. Please retry.",
+      "retry": "Retry",
+      "noResults": "No matching tools",
+      "noResultsHint": "Try another keyword or adjust source and status filters",
+      "refreshTools": "Refresh",
+      "toolConfigHint": "Tools from active capability tiers only. Search in Chinese or English. Changes apply on the next MCP start."
+    },
+    "rightClickPlugins": {
+      "tabSingle": "History (Single)",
+      "tabMultiple": "History (Multiple)",
+      "tabPacket": "Packet"
+    },
+    "screenshot": {
+      "title": "Screenshot settings",
+      "selectDirectory": "Choose folder",
+      "resetDirectory": "Restore default",
+      "description": "Use the settings menu \"Screenshot → Capture Full Screen\" to save the visible page as a PNG. Files are saved in the local workspace screenshots folder by default. Folder changes apply immediately; existing screenshots are not moved.",
+      "failed": "Screenshot settings operation failed: {{error}}",
+      "watermarkEnabled": "Enable timestamp watermark",
+      "watermarkDescription": "Uses this computer’s system time and time zone.",
+      "watermarkPosition": "Watermark position",
+      "positions": {
+        "top-left": "Top left",
+        "top-right": "Top right",
+        "bottom-left": "Bottom left",
+        "bottom-right": "Bottom right"
+      }
+    }
+  },
+  "HTTPHeaderVisibilitySettings": {
+    "description": "Headers in this list are collapsed in WebFuzzer, History (including traffic analysis and other flow details), and MITM editors once header hiding is enabled there. This only affects the display and never changes the original packet or sent content. Header names are case-insensitive.",
+    "request": "Request headers",
+    "response": "Response headers",
+    "count": "{{count}} headers",
+    "remove": "Remove {{header}}",
+    "placeholder": "Header name, e.g. x-custom-header",
+    "newHeader": "New {{role}} name",
+    "add": "Add",
+    "cancelAdd": "Cancel",
+    "clear": "Clear list",
+    "restoreDefaults": "Restore defaults",
+    "invalidName": "Enter a valid HTTP header name without colons, spaces, or values",
+    "duplicateName": "This header is already listed (case-insensitive)",
+    "saveFailed": "Could not save header visibility settings: {{error}}",
+    "loadFailed": "Could not load settings. Please retry.",
+    "retry": "Retry"
+  }
+}

@@ -1,0 +1,697 @@
+import React, { type ReactNode, lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { Layout, Watermark } from 'antd'
+import { yakitFailed } from '../utils/notification'
+import { useGetState, useMemoizedFn, useUpdateEffect } from 'ahooks'
+import { AutoSpin } from '../components/AutoSpin'
+import { addToTab } from './MainTabs'
+import { useEeSystemConfig, type UserInfoProps, useStore, useYakitDynamicStatus } from '@/store'
+import type { SimpleQueryYakScriptSchema } from './invoker/batch/QueryYakScriptParam'
+import { refreshToken } from '@/utils/login'
+import { getLocalValue, getRemoteValue, setLocalValue, setRemoteValue } from '@/utils/kv'
+import { startIdleVisibleInterval } from '@/utils/scheduleIdleTask'
+import { NetWorkApi } from '@/services/fetch'
+import type { API } from '@/services/swagger/resposeType'
+import {
+  globalUserLogin,
+  isCommunityEdition,
+  isCommunityIRify,
+  isEnpriTrace,
+  isEnpriTraceAgent,
+  isEnterpriseOrSimpleEdition,
+  isIRify,
+  isMemfit,
+} from '@/utils/envfile'
+import { CodeGV } from '@/yakitGV'
+import HeardMenu from './layout/HeardMenu/HeardMenu'
+import { YakitHintModal } from '@/components/yakitUI/YakitHint/YakitHintModal'
+import { useScreenRecorder } from '@/store/screenRecorder'
+import PublicMenu, { type RouteToPageProps } from './layout/publicMenu/PublicMenu'
+import { type YakitRoute } from '@/enums/yakitRoute'
+import MemfitWorkspace from './MemfitWorkspace/MemfitWorkspace'
+import { MainOperatorContent } from './layout/mainOperatorContent/MainOperatorContent'
+import type { MultipleNodeInfo } from './layout/mainOperatorContent/MainOperatorContentType'
+import emiter from '@/utils/eventBus/eventBus'
+import { YakitModal } from '@/components/yakitUI/YakitModal/YakitModal'
+import { LocalGVS } from '@/enums/localGlobal'
+import { YakitHint } from '@/components/yakitUI/YakitHint/YakitHint'
+import { grpcOpenRenderLogFolder } from '@/utils/logCollection'
+import { randomString } from '@/utils/randomUtil'
+import { useI18nNamespaces } from '@/i18n/useI18nNamespaces'
+import { onGetRemoteValuesBase } from '@/components/yakitUI/utils'
+import { grpcSetGlobalProxyRulesConfig } from '@/apiUtils/grpc'
+import { MITMConsts } from './mitm/MITMConsts'
+import { checkProxyVersion } from '@/utils/proxyConfigUtil'
+const ControlOperation = lazy(() =>
+  import('@/pages/dynamicControl/DynamicControl').then((m) => ({ default: m.ControlOperation })),
+)
+const SetPassword = lazy(() => import('./SetPassword'))
+const YakChatCS = lazy(() => import('@/components/yakChat/chatCS').then((m) => ({ default: m.YakChatCS })))
+const MessageCenterModal = lazy(() =>
+  import('@/components/MessageCenter/MessageCenter').then((m) => ({ default: m.MessageCenterModal })),
+)
+
+import './main.scss'
+import { genDefaultPagination } from './invoker/schema'
+import { apiQuerySSAPrograms } from './yakRunnerScanHistory/utils'
+import { YakitButton } from '@/components/yakitUI/YakitButton/YakitButton'
+import { parseUrl } from '@/hook/useProxy'
+import { JSONParseLog } from '@/utils/tool'
+import { Trans } from 'react-i18next'
+import aiChatPersistStore from './ai-re-act/hooks/persist/aiChatPersistStore'
+import useGetColorsByTheme from '@/hook/useGetColorsByTheme'
+import { autoEnableGlobalHotPatch } from '@/store/globalHotPatch'
+import { MemfitWhatsNewModal } from '@/components/layout/whatsNew/MemfitWhatsNewModal'
+import { useMenuHeight } from '@/store/menuHeight'
+const IRifyUpdateProjectManagerModal = lazy(() =>
+  import('./YakRunnerProjectManager/YakRunnerProjectManager').then((m) => ({
+    default: m.IRifyUpdateProjectManagerModal,
+  })),
+)
+
+const { ipcRenderer } = window.require('electron')
+
+export { defaultUserInfo } from './userInfoDefaults'
+
+export interface MainProp {
+  tlsGRPC?: boolean
+  addr?: string
+  onErrorConfirmed?: () => any
+  isShowHome?: boolean
+}
+
+export interface MenuItem {
+  Group: string
+  YakScriptId: number
+  Verbose: string
+  Query?: SimpleQueryYakScriptSchema
+  MenuItemId?: number
+  GroupSort?: number
+  YakScriptName?: string
+}
+
+export interface MenuItemType {
+  key: string
+  label?: ReactNode
+  title?: string
+  render?: (info: any) => ReactNode
+  icon?: ReactNode
+  danger?: boolean
+  disabled?: boolean
+}
+
+// 保留既有导出路径，用户菜单直接引用独立组件。
+export { judgeAvatar, SetUserInfo } from '@/components/layout/userMenu/SetUserInfo'
+export type { SetUserInfoProp } from '@/components/layout/userMenu/SetUserInfo'
+
+// web-fuzzer页面缓存数据属性
+export interface fuzzerInfoProp {
+  time: string
+
+  isHttps?: boolean
+  // forceFuzz?: boolean
+  // concurrent?: number
+  // proxy?: string
+  actualHost?: string
+  // timeout?: number
+  request?: string
+  /**
+   * @param 二级菜单修改了名称后保存的字段，目前仅仅webFuzzer二级支持
+   */
+  verbose?: string
+  /**@param 组信息  */
+  groupChildren?: MultipleNodeInfo[]
+  id?: string
+}
+const Main: React.FC<MainProp> = React.memo((props) => {
+  const colors = useGetColorsByTheme()
+  const isMenuVisible = useMenuHeight((state) => state.isMenuVisible)
+  const [showRenderCrash, setShowRenderCrash] = useState(false)
+  const [showProxyModal, setShowProxyModal] = useState(false)
+  const [ProxyModalLoading, setProxyModalLoading] = useState(false)
+  const ProxyHistoryName = MITMConsts.MITMDefaultDownstreamProxyHistory
+  const ProxyWebFuzzerName = 'web_fuzzer_proxy_list'
+  const { t, i18n } = useI18nNamespaces(['mitm', 'layout', 'yakitUi'])
+
+  const remoteProxyHistory = useMemoizedFn(() => {
+    const cacheData = {
+      options: [],
+      defaultValue: '',
+    }
+    // 清空两个来源的缓存数据
+    Promise.all([
+      setRemoteValue(ProxyHistoryName, JSON.stringify(cacheData)),
+      setRemoteValue(ProxyWebFuzzerName, JSON.stringify(cacheData)),
+    ])
+      .catch((err) => yakitFailed(err + ''))
+      .finally(() => setShowProxyModal(false))
+  })
+
+  const checkAndShowDataMigration = useMemoizedFn(async () => {
+    try {
+      const { options: options1 } = await onGetRemoteValuesBase(ProxyHistoryName)
+      const { options: options2 } = await onGetRemoteValuesBase(ProxyWebFuzzerName)
+
+      // 如果任意一个有数据，就显示迁移弹窗
+      if (options1?.length || options2?.length) {
+        setShowProxyModal(true)
+      }
+    } catch (error) {}
+  })
+
+  // 首页加载时初始化
+  useEffect(() => {
+    checkAndShowDataMigration()
+    autoEnableGlobalHotPatch()
+  }, [])
+
+  // 会话缓存：本次主渲染端首次 open 清空三表，组件重挂只复用初始化结果
+  useEffect(() => {
+    try {
+      // 清理旧逻辑创建的IDB库 aiChatMessageDB
+      const req = indexedDB.deleteDatabase('aiChatMessageDB')
+      // 有则删、无则成功回调；失败/blocked 也不影响新库
+      req.onerror = () => undefined
+      req.onblocked = () => undefined
+    } catch {
+      // 环境不支持 IndexedDB 时忽略
+    }
+
+    aiChatPersistStore.open().catch((err) => {
+      yakitFailed('AI会话IndexedDB打开失败: ' + (err instanceof Error ? err.message : String(err)))
+    })
+    return () => {
+      aiChatPersistStore.close().catch((err) => {
+        yakitFailed('AI会话IndexedDB关闭失败: ' + (err instanceof Error ? err.message : String(err)))
+      })
+    }
+  }, [])
+
+  useEffect(() => {
+    getLocalValue(LocalGVS.RenderCrashScreen)
+      .then((value) => {
+        setShowRenderCrash(!!value)
+      })
+      .catch(() => {})
+  }, [])
+  const handleShowRenderCrashCallback = useMemoizedFn((result: boolean) => {
+    if (result) {
+      grpcOpenRenderLogFolder()
+    }
+    setLocalValue(LocalGVS.RenderCrashScreen, false)
+    setShowRenderCrash(false)
+  })
+
+  const [loading, setLoading] = useState(false)
+
+  // 修改密码弹框
+  const [passwordShow, setPasswordShow] = useState<boolean>(false)
+
+  // 登录框状态
+
+  /** ---------- 远程控制 start ---------- */
+  // 远程控制浮层
+  const [controlShow, setControlShow] = useState<boolean>(false)
+  const [controlName, setControlName] = useState<string>('')
+  const { dynamicStatus, setDynamicStatus } = useYakitDynamicStatus()
+  // 定时器监听是否连接/断开：空闲后再开，页面隐藏时跳过
+  useEffect(() => {
+    const cancel = startIdleVisibleInterval(() => {
+      // 当服务启动时 请求接口
+      ipcRenderer.invoke('alive-dynamic-control-status').then((is: boolean) => {
+        if (is) {
+          getRemoteValue('REMOTE_OPERATION_ID').then((tunnel) => {
+            if (tunnel) {
+              NetWorkApi<any, API.RemoteStatusResponse>({
+                method: 'get',
+                url: 'remote/status',
+                params: {
+                  tunnel,
+                },
+              }).then((res) => {
+                if (res.status) {
+                  emiter.emit('onCloseControlMyselfModal')
+                  setDynamicStatus({ ...dynamicStatus, isDynamicSelfStatus: true })
+                  setControlShow(true)
+                  setControlName(res.user_name || '')
+                } else {
+                  setDynamicStatus({ ...dynamicStatus, isDynamicSelfStatus: false })
+                  setControlShow(false)
+                }
+              })
+            }
+          })
+        } else {
+          setControlShow(false)
+        }
+      })
+    }, 15000)
+    // 退出远程控制中页面
+    ipcRenderer.on('lougin-out-dynamic-control-page-callback', async () => {
+      setControlShow(false)
+    })
+
+    return () => {
+      cancel()
+      ipcRenderer.removeAllListeners('lougin-out-dynamic-control-page-callback')
+    }
+  }, [])
+  /** ---------- 远程控制 end ---------- */
+  /** ---------- 登录状态变化的逻辑 start ---------- */
+  const { userInfo, setStoreUserInfo } = useStore()
+
+  useEffect(() => {
+    ipcRenderer.on('fetch-signin-token', (e, res: UserInfoProps) => {
+      // 刷新用户信息
+      setStoreUserInfo(res)
+      // 刷新引擎
+      globalUserLogin(res.token)
+    })
+    return () => {
+      ipcRenderer.removeAllListeners('fetch-signin-token')
+    }
+  }, [])
+
+  useEffect(() => {
+    // 企业版初始进入页面（已登录）已获取用户信息 因此刷新
+    if (isEnterpriseOrSimpleEdition()) {
+      ipcRenderer.send('company-refresh-in')
+    }
+  }, [])
+
+  /** ---------- 登录状态变化的逻辑 end ---------- */
+  // 刷新登录状态的token
+  useEffect(() => {
+    ipcRenderer.on('refresh-token', (e, res: any) => {
+      refreshToken(userInfo)
+    })
+    return () => {
+      ipcRenderer.removeAllListeners('refresh-token')
+    }
+  }, [])
+  /** ---------- 其余逻辑 end ---------- */
+
+  /** @name 路由对应的菜单展示名称 */
+  const routeKeyToLabel = useRef<Map<string, string>>(new Map<string, string>())
+
+  const { screenRecorderInfo } = useScreenRecorder()
+  useUpdateEffect(() => {
+    if (!screenRecorderInfo.isRecording) {
+      addToTab('**screen-recorder')
+    }
+  }, [screenRecorderInfo.isRecording])
+
+  /** yak-chat 相关逻辑 */
+  const [chatShow, setChatShow] = useState<boolean>(false)
+
+  const onChatCS = useMemoizedFn(() => {
+    setMessageCenterShow(false)
+    setChatShow(true)
+  })
+
+  /** 消息中心 相关逻辑 */
+  const [messageCenterShow, setMessageCenterShow] = useState<boolean>(false)
+  const [messageCenterChannel, setMessageCenterChannel] = useState<'web' | 'plugin'>('web')
+  const openAllMessageNotificationFun = useMemoizedFn((channel?: string) => {
+    if (channel === 'web' || channel === 'plugin') {
+      setMessageCenterChannel(channel)
+    }
+    setChatShow(false)
+    setMessageCenterShow(true)
+  })
+  useEffect(() => {
+    emiter.on('openAllMessageNotification', openAllMessageNotificationFun)
+    return () => {
+      emiter.off('openAllMessageNotification', openAllMessageNotificationFun)
+    }
+  }, [])
+
+  /** 通知软件打开页面 */
+  const openMenu = (info: RouteToPageProps) => {
+    emiter.emit('menuOpenPage', JSON.stringify(info))
+  }
+
+  const { eeSystemConfig } = useEeSystemConfig()
+
+  const getEnpriTraceWaterMark = (defaltWater: string) => {
+    let openWatermark = false
+    let eeWatermarkStr = defaltWater
+    eeSystemConfig.forEach((item) => {
+      if (item.configName === 'openWatermark') {
+        openWatermark = item.isOpen
+        if (item.content) {
+          eeWatermarkStr = item.content
+        }
+      }
+    })
+    return openWatermark ? eeWatermarkStr : ' '
+  }
+  const waterMarkStr = () => {
+    // Yakit社区版无水印
+    if (isCommunityEdition() && !isCommunityIRify()) {
+      return ''
+    }
+    // IRify社区版有水印
+    else if (isCommunityIRify()) {
+      return t('Main.irifyTechPreviewWatermark')
+    } else if (userInfo.isLogin) {
+      if (isEnpriTrace()) {
+        return getEnpriTraceWaterMark(userInfo.companyName || ' ')
+      }
+      return userInfo.companyName || ''
+    } else if (isEnpriTrace()) {
+      return getEnpriTraceWaterMark(
+        isIRify() ? t('Main.irifyTechPreviewWatermark') : t('Main.enpriTraceTrialWatermark'),
+      )
+    } else if (isEnpriTraceAgent()) {
+      return t('Main.enpriTraceAgentTrialWatermark')
+    }
+    return ''
+  }
+
+  const [defaultExpand, setDefaultExpand] = useState<boolean>(true)
+
+  useEffect(() => {
+    /** 公共菜单固定展开，仅自定义菜单读取历史折叠设置 */
+    if (isCommunityEdition()) return
+    getRemoteValue(CodeGV.MenuExpand).then((result: string) => {
+      if (!result) setDefaultExpand(true)
+      try {
+        const expandResult: boolean = JSONParseLog(result, { page: 'MainOperator', fun: 'MenuExpand' })
+        setDefaultExpand(expandResult)
+      } catch (e) {
+        setDefaultExpand(true)
+      }
+    })
+  }, [])
+
+  // // 拖动chartCS
+  const chartCSDragAreaRef = useRef<any>(null)
+  // const chartCSDragItemRef = useRef<any>(null)
+  // const [chartCSDragAreaHeight, setChartCSDragAreaHeight] = useState<number>(0)
+  // const resizeObserver = new ResizeObserver((entries: ResizeObserverEntry[]) => {
+  //     entries.forEach((entry) => {
+  //         const h = entry.target.getBoundingClientRect().height
+  //         setChartCSDragAreaHeight(h)
+  //     })
+  // })
+  // // 从底部缩短软件高度时 拖拽元素始终保持在边界处可见
+  // useUpdateEffect(() => {
+  //     if (chartCSDragItemRef.current) {
+  //         const top = parseInt(getComputedStyle(chartCSDragItemRef.current).getPropertyValue("top"))
+  //         const flag = top >= chartCSDragAreaHeight - 43 - 10 // 判读拖拽元素是否离最底部还有10px的距离
+  //         const currentTop = flag ? chartCSDragAreaHeight - 43 - 10 : top
+  //         chartCSDragItemRef.current.style.top = currentTop + "px"
+  //     }
+  // }, [chartCSDragAreaHeight, chartCSDragItemRef])
+
+  // useEffect(() => {
+  //     if (chartCSDragAreaRef.current && chartCSDragItemRef.current) {
+  //         const chartCSDragItemDom = chartCSDragItemRef.current
+  //         const dragAreaDom = chartCSDragAreaRef.current
+
+  //         resizeObserver.observe(dragAreaDom)
+  //         dragAreaDom.addEventListener("dragover", function (e: {preventDefault: () => void}) {
+  //             e.preventDefault()
+  //         })
+  //         dragAreaDom.addEventListener(
+  //             "drop",
+  //             function (e: {
+  //                 dataTransfer: any
+  //                 preventDefault: () => void
+  //                 target: {getBoundingClientRect: () => any}
+  //                 clientY: number
+  //             }) {
+  //                 e.preventDefault()
+  //                 if (e.dataTransfer.getData("dragItem") === "chartCSDragItem") {
+  //                     const rect = dragAreaDom.getBoundingClientRect()
+  //                     const y = e.clientY - rect.top
+  //                     const currentTop = y >= rect.height - 43 - 10 ? rect.height - 43 - 10 : y
+  //                     chartCSDragItemDom.style.top = currentTop <= 0 ? 0 : currentTop + "px"
+  //                 }
+  //             }
+  //         )
+  //         chartCSDragItemDom.addEventListener("dragstart", function (e) {
+  //             e.dataTransfer.setData("dragItem", "chartCSDragItem")
+  //         })
+  //     }
+  // }, [chartCSDragItemRef, chartCSDragAreaRef])
+
+  /** -------------------- 更新前瞻 Start -------------------- */
+  // useEffect(() => {
+  //     if (isCommunityEdition()) {
+  //         ipcRenderer.invoke("fetch-system-name").then((type: YakitSystem) => {
+  //             if (type === "Windows_NT") {
+  //                 getLocalValue(LocalGV.UpdateForwardAnnouncement).then((val: string) => {
+  //                     if (val !== LocalGV.JudgeUpdateForwardAnnouncement) setUpdateShow(true)
+  //                 })
+  //             }
+  //         })
+  //     }
+  // }, [])
+  // const [updateShow, setUpdateShow] = useState<boolean>(false)
+  // const onUpdateCancenl = useMemoizedFn(() => {
+  //     if (updateShow) setUpdateShow(false)
+  // })
+  // const onUpdateIgnore = useMemoizedFn(() => {
+  //     setLocalValue(LocalGV.UpdateForwardAnnouncement, LocalGV.JudgeUpdateForwardAnnouncement)
+  //     onUpdateCancenl()
+  // })
+  /** -------------------- 更新前瞻 End -------------------- */
+
+  /** ---------- IRify start ---------- */
+  const [isAllowIRifyUpdate, setIsAllowIRifyUpdate] = useState<boolean>(false)
+  const [isShowIRifyHint, setIsShowIRifyHint] = useState<boolean>(false)
+  useEffect(() => {
+    // 检测是IRify中是否存在老数据，存在老数据则同步
+    if (isIRify()) {
+      apiQuerySSAPrograms({
+        Filter: {
+          ProjectIds: [0],
+        },
+        Pagination: { ...genDefaultPagination() },
+      }).then((res) => {
+        if (res.Data && res.Data.length > 0) {
+          // 老数据同步
+          setIsShowIRifyHint(true)
+        }
+      })
+    }
+  }, [])
+  /** ---------- IRify end ---------- */
+  const mainContent = <MainOperatorContent routeKeyToLabel={routeKeyToLabel.current} />
+  return (
+    <>
+      <Watermark
+        content={waterMarkStr()}
+        font={{ color: `${colors['--Colors-Use-Neutral-Text-4-Help-text']}26` }} //26是 15% 不透明度
+        inherit={false}
+        style={controlShow ? { display: 'none' } : { overflow: 'hidden', height: '100%' }}
+      >
+        <Layout
+          className="yakit-main-layout main-content-tabs yakit-layout-tabs"
+          style={controlShow ? { display: 'none' } : {}}
+          ref={chartCSDragAreaRef}
+        >
+          <AutoSpin spinning={loading}>
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                height: '100%',
+              }}
+            >
+              <div hidden={!isMenuVisible}>
+                {isCommunityEdition() ? (
+                  <>
+                    <PublicMenu
+                      onMenuSelect={openMenu}
+                      setRouteToLabel={(val) => {
+                        val.forEach((value, key) => {
+                          routeKeyToLabel.current.set(key, value)
+                        })
+                      }}
+                    />
+                  </>
+                ) : (
+                  <HeardMenu
+                    defaultExpand={defaultExpand}
+                    onRouteMenuSelect={openMenu}
+                    setRouteToLabel={(val) => {
+                      val.forEach((value, key) => {
+                        routeKeyToLabel.current.set(key, value)
+                      })
+                    }}
+                  />
+                )}
+              </div>
+              {isMemfit() ? <MemfitWorkspace>{mainContent}</MemfitWorkspace> : mainContent}
+            </div>
+          </AutoSpin>
+
+          <YakitModal
+            open={passwordShow}
+            title={t('Main.setPassword')}
+            destroyOnHidden={true}
+            maskClosable={false}
+            bodyStyle={{ padding: '10px 24px 24px 24px' }}
+            width={520}
+            onCancel={() => setPasswordShow(false)}
+            footer={null}
+          >
+            <Suspense fallback={null}>
+              <SetPassword onCancel={() => setPasswordShow(false)} userInfo={userInfo} />
+            </Suspense>
+          </YakitModal>
+
+          {(isCommunityEdition() || isEnpriTrace()) && (
+            <Suspense fallback={null}>
+              <YakChatCS visible={chatShow} setVisible={setChatShow} />
+            </Suspense>
+          )}
+          {/* {(isCommunityEdition() || isEnpriTrace()) && !chatShow && (
+                        <div className='chat-icon-wrapper' onClick={onChatCS} draggable={true} ref={chartCSDragItemRef}>
+                            <img src={yakitCattle} />
+                        </div>
+                    )} */}
+
+          {messageCenterShow && (
+            <Suspense fallback={null}>
+              <MessageCenterModal
+                visible={messageCenterShow}
+                setVisible={setMessageCenterShow}
+                initialChannel={messageCenterChannel}
+              />
+            </Suspense>
+          )}
+
+          <YakitHint
+            getContainer={chartCSDragAreaRef.current || undefined}
+            visible={showRenderCrash}
+            title={t('Main.renderCrashTitle')}
+            content={t('Main.renderCrashDesc')}
+            okButtonText={t('Main.viewLog')}
+            onOk={() => handleShowRenderCrashCallback(true)}
+            cancelButtonText={t('Main.ignore')}
+            onCancel={() => handleShowRenderCrashCallback(false)}
+          />
+        </Layout>
+      </Watermark>
+      {controlShow && (
+        <Suspense fallback={null}>
+          <ControlOperation controlName={controlName} />
+        </Suspense>
+      )}
+      <YakitHintModal
+        visible={false}
+        title={t('Main.remoteRequestTitle')}
+        content={
+          <div>
+            <Trans
+              i18nKey="Main.remoteRequestContent"
+              ns="layout"
+              components={{
+                code: <span style={{ color: 'var(--Colors-Use-Main-Primary)' }}></span>,
+              }}
+            />
+          </div>
+        }
+        cancelButtonText={t('Main.refuse')}
+        okButtonText={t('Main.agree')}
+        onOk={() => {}}
+        onCancel={() => {}}
+      />
+
+      {/* irify-start */}
+      <YakitHint
+        visible={isShowIRifyHint}
+        title={t('Main.migrateDataTitle')}
+        content={t('Main.migrateDataDesc')}
+        footer={
+          <div style={{ marginTop: 24, display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
+            <YakitButton size="max" type="outline2" onClick={() => setIsShowIRifyHint(false)}>
+              {t('YakitButton.cancel')}
+            </YakitButton>
+            <YakitButton
+              size="max"
+              onClick={() => {
+                setIsShowIRifyHint(false)
+                setIsAllowIRifyUpdate(true)
+              }}
+            >
+              {t('YakitButton.confirm')}
+            </YakitButton>
+          </div>
+        }
+      />
+      {isAllowIRifyUpdate && (
+        <Suspense fallback={null}>
+          <IRifyUpdateProjectManagerModal visible={isAllowIRifyUpdate} onClose={() => setIsAllowIRifyUpdate(false)} />
+        </Suspense>
+      )}
+      {/* irify-end */}
+
+      {/* <UpdateForward
+                visible={updateShow}
+                onCancel={onUpdateCancenl}
+                onOk={onUpdateCancenl}
+                onIgnore={onUpdateIgnore}
+            /> */}
+
+      {isMemfit() && <MemfitWhatsNewModal />}
+
+      <YakitHintModal
+        visible={showProxyModal}
+        title={t('ProxyConfig.data_migration')}
+        content={t('ProxyConfig.migration_title')}
+        cancelButtonText={t('ProxyConfig.not_migration')}
+        okButtonText={t('ProxyConfig.migration')}
+        okButtonProps={{
+          loading: ProxyModalLoading,
+        }}
+        onOk={async () => {
+          try {
+            const versionValid = await checkProxyVersion()
+            if (!versionValid) {
+              setShowProxyModal(false)
+              return
+            }
+            const { options: options1 } = await onGetRemoteValuesBase(ProxyHistoryName)
+            const { options: options2 } = await onGetRemoteValuesBase(ProxyWebFuzzerName)
+
+            const allOptions = [...(options1 || []), ...(options2 || [])]
+
+            const uniqueOptions = Array.from(new Map(allOptions.map((item) => [item.value, item])).values())
+
+            if (!uniqueOptions?.length) {
+              setShowProxyModal(false)
+              return
+            }
+            setProxyModalLoading(true)
+            const generateEndpointId = () => `ep-${randomString(8)}`
+            const config = {
+              Routes: [],
+              Endpoints: uniqueOptions.map(({ value }) => {
+                const { Url, UserName, Password } = parseUrl(value)
+                return {
+                  Id: generateEndpointId(),
+                  Name: Url,
+                  Url,
+                  UserName,
+                  Password,
+                }
+              }),
+            }
+            grpcSetGlobalProxyRulesConfig(config)
+              .then(() => remoteProxyHistory())
+              .finally(() => setProxyModalLoading(false))
+          } catch (error) {
+            setProxyModalLoading(false)
+          }
+        }}
+        onCancel={() => remoteProxyHistory()} //不迁移则丢弃数据
+      />
+    </>
+  )
+})
+
+export default Main

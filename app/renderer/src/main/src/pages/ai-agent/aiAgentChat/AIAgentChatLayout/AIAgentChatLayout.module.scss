@@ -1,0 +1,66 @@
+.chat-wrapper {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+  .chat-content-wrapper {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    overflow: hidden;
+  }
+  .footer-forge-form {
+    z-index: 99;
+    position: absolute;
+    left: 0;
+    bottom: 24px;
+    width: 100%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+}
+
+.chat-workspace {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--Colors-Use-Neutral-Bg);
+}
+
+.chat-content {
+  container: ai-chat-content / inline-size;
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  // 面板预留宽度（含间距），供欢迎页和自由对话继承。
+  --ai-right-panel-slot-width: 0px;
+  --ai-right-panel-chat-slot-width: 0px;
+
+  &[data-ai-shared-right-panel='true'] {
+    // 正常模式：301px 面板 + 24px 间距。
+    --ai-right-panel-slot-width: 325px;
+    // 聊天区另外预留 8px 滚动条和 8px gutter，面板与内容最小间距为 8px。
+    --ai-right-panel-chat-slot-width: 305px;
+  }
+
+  &[data-ai-shared-right-panel='true']:has(> .right-panel-frame [data-ai-right-panel-small='true']) {
+    // 小屏模式：41px 面板 + 20px 间距。
+    --ai-right-panel-slot-width: 61px;
+    --ai-right-panel-chat-slot-width: 45px;
+  }
+}
+
+.right-panel-frame {
+  position: absolute;
+  pointer-events: none;
+
+  &[hidden] {
+    display: none;
+  }
+}

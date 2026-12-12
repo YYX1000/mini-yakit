@@ -1,0 +1,174 @@
+{
+  "RiskQuery": {
+    "advanced_query": "高階查詢"
+  },
+  "IPList": {
+    "ipStatistics": "IP 統計"
+  },
+  "VulnerabilityLevel": {
+    "vulnerabilityLevel": "漏洞等級"
+  },
+  "VulnerabilityType": {
+    "top10VulnerabilityTypes": "漏洞型別 Top 10",
+    "resetTipAfterManualSelection": "手動選擇所有漏洞型別後，點選重置即可檢視所有資料"
+  },
+  "YakitRiskTable": {
+    "uploadData": "上傳資料",
+    "uploadingData": "正在上傳資料",
+    "uploadInProgress": "資料上傳中，請勿重複操作",
+    "uploadMissingProject": "缺少目前專案名稱，無法上傳資料",
+    "uploadLoginRequired": "請先登入後上傳資料",
+    "uploadResult": "上傳完成：成功 {{SuccessCount}} 筆，失敗 {{FailedCount}} 筆",
+    "uploadFailed": "上傳漏洞與風險失敗：{{error}}",
+    "uploadUnsupported": "目前引擎不支援批次上傳漏洞與風險，請升級引擎",
+    "batch_modify_mark": "修改標記",
+    "delete_selected_risks": "刪除所選漏洞",
+    "confirm_clear_filtered_risks": "確定清空目前篩選結果中的所有漏洞與風險嗎？此操作無法復原。",
+    "batch_mark_hint": "將統一修改 {{count}} 條漏洞的標記，留空的選填項將清空原值。",
+    "title": "標題",
+    "type": "型別",
+    "level": "等級",
+    "disposal_status": "處置狀態",
+    "discovery_time": "發現時間",
+    "port_colon": "port",
+    "vulnerability_description": "漏洞描述",
+    "solution": "解決方案",
+    "source": "來源",
+    "reverse_token": "反連Token",
+    "parameter": "引數",
+    "retest": "複測",
+    "false_positive_feedback": "誤報反饋",
+    "please_login_first": "請先登入賬號",
+    "focus_risk_not_in_view": "目前清單裡沒有這條風險，無法定位",
+    "feedback_success": "反饋成功",
+    "vulnerability_not_scanned_by_plugin": "該漏洞未經外掛掃描",
+    "select_export_fields": "選擇匯出欄位",
+    "export_html_failed": "匯出html失敗：",
+    "expand_filter": "展開篩選",
+    "all": "全部",
+    "unread": "未讀",
+    "mark_all_as_read": "全部已讀",
+    "export_as": "匯出為...",
+    "confirm_delete_all_risks": "確定刪除所有漏洞與風險嗎? 不可恢復",
+    "confirm_delete_selected_risks": "確定刪除選擇的漏洞與風險嗎?不可恢復",
+    "false_positive_feedback_reminder": "誤報反饋提醒",
+    "confirm_feedback_prompt": "確認反饋後，整條漏洞資訊將會被上傳至後臺，開發人員將獲取漏洞資訊進行誤報修復。是否確認反饋？",
+    "export_csv": "匯出 CSV",
+    "export_html": "匯出 html",
+    "vulnerability_detection": "漏洞檢測",
+    "RowContextMenu": {
+      "delete_duplicate_title_data": "刪除重複標題資料",
+      "openInNewWindow": "新視窗開啟"
+    },
+    "queryRisksTotalFailed": "apiQueryRisksTotalByRuntimeId 獲取總數失敗：",
+    "queryRiskTagsFailed": "查詢QueryRiskTags失敗：",
+    "queryAvailableRiskTypeFailed": "查詢QueryAvailableRiskType失敗：",
+    "cvss_score": "CVSS評分",
+    "enter_cvss": "請輸入 CVSS 評分",
+    "select_disposal_status": "請選擇處置狀態"
+  },
+  "YakitRiskEditForm": {
+    "risk_type": "問題類型",
+    "risk_type_required": "請選擇或輸入問題類型",
+    "cvss_score": "CVSS評分",
+    "cvss_required": "請輸入 CVSS 評分",
+    "cvss_range": "CVSS 評分範圍為 0.0-10.0",
+    "level": "等級",
+    "disposal_status": "處置狀態",
+    "disposal_required": "請選擇處置狀態",
+    "disposal_placeholder": "請選擇或輸入處置狀態",
+    "pending_verify": "待驗證",
+    "confirmed": "確認",
+    "repaired": "已修復",
+    "false_positive": "誤報",
+    "closed": "關閉",
+    "verifier": "驗證人",
+    "verifier_required": "請選擇驗證人",
+    "verifier_placeholder": "請搜尋並選擇驗證人",
+    "repair_time": "修復時間",
+    "repair_time_required": "請選擇修復時間",
+    "repair_suggestion": "修復建議",
+    "repair_suggestion_placeholder": "請輸入修復建議",
+    "disposal_note": "處置說明",
+    "disposal_note_placeholder": "請輸入處置說明"
+  },
+  "YakitRiskSelectTag": {
+    "false_positive": "誤報",
+    "ignore": "忽略",
+    "processed": "已處理",
+    "pending": "待處理"
+  },
+  "YakitRiskDetails": {
+    "vulnerability_details": "漏洞詳情",
+    "data_packet": "資料包",
+    "disposal_log": "處置日誌",
+    "dispose_risk": "處置漏洞",
+    "port_colon": "port：",
+    "discovery_time_colon": "發現時間：",
+    "no_data_packet": "無資料包",
+    "retest": "複測",
+    "type": "型別",
+    "source": "來源",
+    "vulnerability_detection": "漏洞檢測",
+    "reverse_token": "反連Token",
+    "verification_status": "驗證狀態",
+    "verified": "已驗證",
+    "not_verified": "未驗證",
+    "vulnerability_description": "漏洞描述",
+    "solution": "解決方案",
+    "details": "詳情",
+    "originReq": "原始請求",
+    "verificationRecord": "驗證記錄"
+  },
+  "YakitRiskDetailContent": {
+    "related_code_snippet": "相關程式碼段"
+  },
+  "YakitCodeScanRiskDetails": {
+    "project": "所屬專案：",
+    "discovery_time_colon": "發現時間：",
+    "open_in_code_audit": "在程式碼審計中開啟",
+    "related_data_deleted": "相關資料已被刪除"
+  },
+  "AuditResultDescribe": {
+    "vulnerability_detection": "漏洞檢測",
+    "type": "型別",
+    "scan_rules": "掃描規則",
+    "vulnerability_description": "漏洞描述",
+    "solution": "解決方案"
+  },
+  "RightBugAuditResultHeader": {
+    "discovery_time_colon": "發現時間：",
+    "project": "所屬專案："
+  },
+  "RightBugAuditResult": {
+    "vulnerability_detection": "漏洞檢測",
+    "type": "型別",
+    "scan_rules": "掃描規則",
+    "vulnerability_description": "漏洞描述",
+    "solution": "解決方案"
+  },
+  "AuditResultCollapse": {
+    "open_in_code_audit": "在程式碼審計中開啟"
+  },
+  "RiskDisposalLog": {
+    "please_login": "請登入",
+    "no_access_title": "暫無訪問權限",
+    "no_access_desc": "登入後即可訪問該頁面",
+    "empty": "暫無處置日誌",
+    "dispose_risk": "處置漏洞",
+    "system": "系統",
+    "publish_comment": "發布評論",
+    "reply_comment": "回覆評論",
+    "reply": "回覆",
+    "download": "下載",
+    "repair_time": "修復時間：",
+    "repair_department": "修復部門：",
+    "repairer": "修復人：",
+    "reply_prefix": "回覆 {{user}} : {{content}}",
+    "image_count": " [圖片] * {{count}}",
+    "fetch_logs_failed": "查詢處置日誌失敗",
+    "fetch_flow_logs_failed": "查詢流量處置日誌失敗",
+    "publish_comment_failed": "發布評論失敗",
+    "delete_comment_failed": "刪除評論失敗"
+  }
+}

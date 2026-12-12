@@ -1,0 +1,67 @@
+.ai-custom-file {
+  padding: 2px;
+  max-height: 44px;
+  min-height: 44px;
+  width: fit-content;
+  position: relative;
+  min-width: 44px;
+  display: inline-flex;
+  img {
+    display: block;
+    width: 64px;
+    height: 40px;
+    max-height: 40px;
+    border-radius: 4px;
+    object-fit: cover;
+    object-position: center;
+    cursor: zoom-in;
+  }
+  .image-preview-trigger {
+    display: inline-flex;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    cursor: zoom-in;
+    &:focus-visible {
+      outline: 2px solid var(--Colors-Use-Main-Primary);
+      outline-offset: 2px;
+    }
+  }
+  .progress {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+}
+
+.ai-custom-file-update {
+  background-color: var(--Colors-Use-Neutral-Bg-Hover);
+}
+
+// 只读的消息渲染与工具结果卡片的缩略图保持一致的展示比例
+.ai-custom-file-readonly {
+  min-width: 0;
+  min-height: 0;
+  max-height: none;
+  padding: 0;
+  // 相邻图片之间留出间隙
+  margin-right: 4px;
+
+  img {
+    width: 144px;
+    height: 88px;
+    max-height: none;
+    border: 1px solid var(--Colors-Use-Neutral-Border);
+    border-radius: 6px;
+    background: var(--Colors-Use-Neutral-Bg);
+    object-fit: cover;
+    object-position: center;
+    cursor: zoom-in;
+  }
+}

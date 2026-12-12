@@ -1,0 +1,140 @@
+{
+  "SystemConfig": {
+    "systemSettings": "系统设置",
+    "watermark": "水印",
+    "on": "开",
+    "off": "关",
+    "watermarkContent": "水印内容",
+    "enterCustomWatermark": "请输入自定义水印内容",
+    "watermarkPlaceholder": "不超过 15 个字",
+    "default": "默认",
+    "custom": "自定义"
+  },
+  "SoftwareSettings": {
+    "projectManagement": "项目管理",
+    "remoteMode": "远程模式"
+  },
+  "SettingsPage": {
+    "searchPlaceholder": "请输入关键词搜索",
+    "group": {
+      "preference": "偏好设置",
+      "system": "系统设置",
+      "ai": "AI 设置"
+    },
+    "item": {
+      "general": "常规",
+      "appearance": "外观",
+      "shortcut-key": "键盘快捷键",
+      "reverse": "全局反连",
+      "system-proxy": "系统代理",
+      "global-config": "全局配置",
+      "right-click-plugins": "右键插件管理",
+      "ai-config": "AI 配置",
+      "ai-model": "模型",
+      "yak-mcp": "Yak MCP",
+      "http-header-visibility": "HTTP 头部隐藏"
+    },
+    "general": {
+      "workspace": "工作空间",
+      "usedSpace": "占用空间：{{size}}",
+      "calculating": "计算中...",
+      "openDirectory": "打开目录",
+      "pluginSource": "插件源",
+      "privateDomain": "私有域地址",
+      "required": "必填",
+      "setProxy": "设置代理",
+      "proxyHint": "特殊情况无法访问插件商店时，可设置代理进行访问",
+      "proxyPlaceholder": "设置代理"
+    },
+    "appearance": {
+      "theme": "主题",
+      "followSystem": "跟随系统",
+      "light": "亮色",
+      "dark": "暗色",
+      "mode": "模式",
+      "classic": "经典模式",
+      "classicDesc": "该模式就是之前的菜单首页布局",
+      "securityExpert": "安全专家模式",
+      "securityExpertDesc": "将菜单栏和固定页面调整为渗透常用功能，整体更简洁明了",
+      "scan": "扫描模式",
+      "scanDesc": "将菜单栏和首页重点放在扫描性功能上，方便快捷",
+      "language": "语言",
+      "languageSetting": "语言设置",
+      "langZh": "Chinese (Simplified) 简体中文",
+      "langEn": "English",
+      "langZhTW": "Chinese (Traditional) 繁體中文"
+    },
+    "aiModel": {
+      "intelligent": "主模型",
+      "lightweight": "辅助模型",
+      "vision": "视觉模型"
+    },
+    "yakMcp": {
+      "openHistory": "打开调用历史",
+      "enableColumn": "开启",
+      "allSources": "全部来源",
+      "statusFilter": "工具状态",
+      "allStatuses": "全部状态",
+      "enabledOnly": "已启用",
+      "disabledOnly": "已关闭",
+      "searchPlaceholder": "搜索工具名称、描述或服务，如“截图”",
+      "clearFilters": "清空筛选",
+      "resultCount": "共 {{count}} 个工具 · {{enabled}} 个已启用",
+      "batchScope": "仅操作当前筛选结果",
+      "enableResults": "全部启用",
+      "disableResults": "全部关闭",
+      "batchProgress": "正在更新 {{completed}} / {{total}}",
+      "batchResult": "更新完成：成功 {{success}} 个，失败 {{failed}} 个",
+      "loadingTools": "正在加载完整工具列表…",
+      "configLoadFailed": "MCP 配置加载失败，请重试后再修改。",
+      "retryConfig": "重新加载配置",
+      "configSaveFailed": "MCP 配置保存失败，已保留修改，请重试。",
+      "retrySaveConfig": "重试保存配置",
+      "loadFailed": "工具列表加载失败，请重试",
+      "retry": "重试",
+      "noResults": "没有匹配的工具",
+      "noResultsHint": "试试其他关键词，或调整来源和状态筛选",
+      "refreshTools": "刷新",
+      "toolConfigHint": "仅展示已开启能力层的工具。支持中英文搜索，开关修改在下次启动 MCP 时生效。"
+    },
+    "rightClickPlugins": {
+      "tabSingle": "History (单选)",
+      "tabMultiple": "History (多选)",
+      "tabPacket": "数据包"
+    },
+    "screenshot": {
+      "title": "截图设置",
+      "selectDirectory": "选择目录",
+      "resetDirectory": "恢复默认",
+      "description": "通过设置菜单「截屏 → 截全屏」，将当前可见页面保存为 PNG。默认保存在本机工作空间的 screenshots 文件夹；更改目录立即生效，已有截图不会移动。",
+      "failed": "截图设置操作失败：{{error}}",
+      "watermarkEnabled": "启用时间水印",
+      "watermarkDescription": "使用当前电脑的系统时间和时区。",
+      "watermarkPosition": "水印位置",
+      "positions": {
+        "top-left": "左上角",
+        "top-right": "右上角",
+        "bottom-left": "左下角",
+        "bottom-right": "右下角"
+      }
+    }
+  },
+  "HTTPHeaderVisibilitySettings": {
+    "description": "列表内的头部会在 WebFuzzer、History（含流量分析等流量详情）、MITM 的编辑器中折叠显示；需在编辑器内开启头部隐藏。仅影响显示，不修改原始报文或发送内容；头名不区分大小写。",
+    "request": "请求头",
+    "response": "响应头",
+    "count": "{{count}} 项",
+    "remove": "删除 {{header}}",
+    "placeholder": "输入头名，例如 x-custom-header",
+    "newHeader": "新增{{role}}名称",
+    "add": "添加",
+    "cancelAdd": "取消添加",
+    "clear": "清空列表",
+    "restoreDefaults": "恢复默认",
+    "invalidName": "请输入有效的 HTTP 头名，不包含冒号、空格或头部值",
+    "duplicateName": "该头名已在列表中（不区分大小写）",
+    "saveFailed": "保存头部隐藏设置失败：{{error}}",
+    "loadFailed": "读取设置失败，请重试",
+    "retry": "重试"
+  }
+}

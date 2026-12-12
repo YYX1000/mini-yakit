@@ -1,0 +1,197 @@
+.modal-root {
+  display: flex;
+  flex-direction: column;
+  height: 64vh;
+}
+
+.modal-header {
+  padding: 8px 16px;
+  font-size: 12px;
+  color: var(--Colors-Use-Neutral-Text-3-Secondary);
+  border-bottom: 1px solid var(--Colors-Use-Neutral-Border);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.modal-body {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-body-column {
+  padding-right: 16px;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-footer {
+  padding: 8px 16px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  border-top: 1px solid var(--Colors-Use-Neutral-Border);
+  .modal-footer-tag {
+    flex: 1;
+    font-size: 12px;
+    color: var(--Colors-Use-Neutral-Text-3-Secondary);
+  }
+}
+
+.read-only {
+  color: var(--Colors-Use-Yellow-Text);
+}
+
+.mode-switcher {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.header-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mode-label {
+  font-size: 12px;
+}
+
+.text-pane {
+  flex: 1;
+  min-height: 0;
+  padding: 12px;
+}
+
+.text-area {
+  height: 100%;
+  resize: none;
+  font-family: monospace;
+}
+
+.hex-editor-root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+}
+
+.hex-panel-footer {
+  margin-top: 16px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 16px;
+}
+
+.hex-split-button {
+  display: inline-flex;
+
+  .hex-split-button-main {
+    border-radius: 4px 0 0 4px;
+  }
+
+  .hex-split-button-dropdown,
+  .hex-split-button-dropdown-right {
+    border-radius: 0 4px 4px 0;
+    padding: 0;
+  }
+
+  .hex-split-button-dropdown-right {
+    margin-left: 1px;
+  }
+}
+
+.hex-hint {
+  font-size: 12px;
+  color: var(--Colors-Use-Neutral-Text-3-Secondary);
+}
+
+.hex-body {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+}
+
+.hex-edit-pop {
+  position: absolute;
+  z-index: 10;
+  width: 360px;
+  padding: 12px;
+  background-color: var(--Colors-Use-Neutral-Bg);
+  border: 1px solid var(--Colors-Use-Neutral-Border);
+  border-radius: 8px;
+
+  .hex-edit-pop-drag {
+    height: 16px;
+    margin: -12px -12px -4px;
+    cursor: move;
+    user-select: none;
+  }
+
+  .hex-panel-input {
+    width: 100%;
+    margin-top: 12px;
+    resize: vertical;
+    max-height: 78px;
+  }
+}
+
+.hex-editor-surface {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  height: 100%;
+  user-select: none;
+
+  :global {
+    .hexEditorHeader,
+    .hexEditorBody {
+      overflow-x: hidden;
+    }
+
+    .hNamKE.editAscii .byteValue.selection > .nybbleHighValue,
+    .hNamKE.notFocused .byteValue.selection > .nybbleHighValue,
+    .hNamKE.editAscii .byteValue.selection > .nybbleLowValue,
+    .hNamKE.notFocused .byteValue.selection > .nybbleLowValue {
+      background-color: var(--Colors-Use-Main-Primary);
+      color: var(--Colors-Use-Neutral-Bg);
+    }
+
+    .hNamKE.editHex .asciiValue.selectionCursor,
+    .hNamKE.notFocused .asciiValue.selectionCursor,
+    .hNamKE.editHex .asciiValue.selection,
+    .hNamKE.notFocused .asciiValue.selection {
+      background-color: var(--Colors-Use-Main-Primary);
+      color: var(--Colors-Use-Neutral-Bg);
+    }
+  }
+}
+
+.overflow-content {
+  padding: 16px;
+}
+
+.overflow-message {
+  margin-bottom: 16px;
+}
+
+.overflow-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

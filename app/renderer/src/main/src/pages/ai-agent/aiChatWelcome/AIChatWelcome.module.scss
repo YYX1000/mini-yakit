@@ -1,0 +1,177 @@
+@use '../../../styles/mixin.scss' as mixin;
+%display-column-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+%transition-all {
+  transition: all 0.2s;
+}
+// 细、半透明滚动条：默认更淡，悬停/拖动时略实一点
+%thin-transparent-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--Colors-Use-Neutral-Text-3-Secondary) 28%, transparent) transparent;
+
+  &::-webkit-scrollbar {
+    width: 4px;
+  }
+  &::-webkit-scrollbar-thumb {
+    background-color: color-mix(in srgb, var(--Colors-Use-Neutral-Text-3-Secondary) 22%, transparent);
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background-clip: content-box;
+    transition: background-color 0.2s ease;
+    &:hover {
+      background-color: color-mix(in srgb, var(--Colors-Use-Neutral-Text-3-Secondary) 42%, transparent);
+    }
+    &:active {
+      background-color: color-mix(in srgb, var(--Colors-Use-Neutral-Text-3-Secondary) 55%, transparent);
+    }
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}
+.ai-chat-welcome-wrapper {
+  @extend %display-column-center;
+  container: ai-chat-welcome / inline-size;
+  height: 100%;
+  position: relative;
+
+  .welcome-ascii-ripple {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .welcome-scroll {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    @extend %display-column-center;
+  }
+
+  .input-wrapper {
+    position: relative;
+    z-index: 1;
+    @extend %display-column-center;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-shrink: 0;
+    // 欢迎页不渲染右侧面板。大屏最多 784px；小屏铺满容器，不再扣面板槽位。
+    width: 100%;
+    max-width: 864px;
+    min-width: 0;
+    box-sizing: border-box;
+    min-height: 100%;
+    padding: 28px 16px 8px;
+    height: 100%;
+
+    .milkdown-input {
+      min-height: calc(5 * 24px);
+      max-height: calc(5 * 24px);
+    }
+
+    .input-heard {
+      width: 100%;
+      max-width: 864px;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      overflow-y: auto;
+      @extend %thin-transparent-scrollbar;
+      .title {
+        color: var(--Colors-Use-Neutral-Text-1-Title);
+        text-align: center;
+        font-size: 40px;
+        font-weight: 400;
+        line-height: 56px;
+
+        .title-char {
+          display: inline-block;
+          opacity: 0;
+          transform: translateY(8px);
+          animation: welcome-title-stagger-in 0.45s ease forwards;
+        }
+      }
+      .subtitle {
+        color: var(--Colors-Use-Neutral-Text-4-Help-text);
+        text-align: center;
+        font-size: 14px;
+        font-weight: 400;
+        line-height: 20px;
+      }
+      .welcome-tips-block {
+        width: 100%;
+      }
+    }
+
+    &-compact {
+      padding: 8px;
+      gap: 10px;
+
+      .input-heard {
+        justify-content: flex-start;
+      }
+    }
+
+    .input-body-wrapper {
+      width: 100%;
+    }
+
+    .input-panel {
+      width: 100%;
+      border-radius: 12px;
+      padding: 1px;
+      overflow: visible;
+    }
+  }
+  .open-file-tree-button {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    z-index: 2;
+    border-radius: 8px;
+    border: 1px solid var(--Colors-Use-Neutral-Bg-Hover);
+    background: var(--Colors-Use-Basic-Background);
+    display: inline-flex;
+    padding: 6px 12px;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 16px;
+    color: var(--Colors-Use-Neutral-Text-1-Title);
+    cursor: pointer;
+  }
+}
+
+.pin-off-icon {
+  svg {
+    color: var(--Colors-Use-Main-Primary);
+  }
+}
+
+@keyframes welcome-title-stagger-in {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-chat-welcome-wrapper .input-wrapper .input-heard .title .title-char {
+    opacity: 1;
+    animation: none;
+    transform: none;
+  }
+}

@@ -1,0 +1,65 @@
+.ai-milkdown-wrapper {
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+  padding: 0 8px;
+  overflow-wrap: break-word;
+
+  .ai-milkdown-body {
+    position: relative;
+    width: 100%;
+    min-height: 0;
+  }
+
+  .hover-actions {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 4px;
+    border-radius: 4px;
+    background: var(--Colors-Use-Neutral-Bg-Hover);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease;
+  }
+
+  .ai-milkdown-body:hover > .hover-actions {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .ai-milkdown {
+    font-size: 14px;
+    background-color: transparent;
+    color: var(--Colors-Use-Neutral-Text-2-Primary);
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+      color: var(--Colors-Use-Neutral-Text-2-Primary);
+    }
+    :is(p, [role='paragraph']),
+    :global(.space-y-4) > :is(p, [role='paragraph']):not([hidden]) {
+      margin: 2px 0 4px !important;
+    }
+    > :global(.space-y-4):only-child > :only-child {
+      margin: 0 !important;
+    }
+  }
+  .ai-milkdown-mini {
+    max-height: 200px;
+    overflow: auto;
+  }
+  .ai-milkdown-code {
+    height: 350px;
+  }
+  .ai-milkdown-code-mini {
+    height: 200px;
+  }
+}

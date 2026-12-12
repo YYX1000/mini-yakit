@@ -1,0 +1,45 @@
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.yakit-antd-app {
+  height: 100%;
+  width: 100%;
+}
+
+body {
+  font-family: var(
+    --ant-font-family,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    'Helvetica Neue',
+    Arial,
+    'PingFang SC',
+    'Hiragino Sans GB',
+    'Microsoft YaHei',
+    '微软雅黑',
+    'Noto Sans',
+    sans-serif,
+    'Apple Color Emoji',
+    'Segoe UI Emoji',
+    'Segoe UI Symbol',
+    'Noto Color Emoji'
+  );
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background: var(--Colors-Use-Neutral-Bg, #fff);
+  color: var(--Colors-Use-Neutral-Text-1-Title, #000);
+}
+
+// 保持迁移后的图标颜色不依赖 @ant-design/icons 的运行时样式注入
+.yakit-icon {
+  color: inherit;
+}

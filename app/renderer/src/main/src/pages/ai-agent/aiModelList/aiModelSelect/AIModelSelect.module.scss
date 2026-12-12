@@ -1,0 +1,197 @@
+div.model-select-popup:global(.ant-select-dropdown) {
+  // 模型下拉定位到视口，避免弹层改变页面的滚动范围。
+  position: fixed;
+  box-sizing: border-box;
+  width: 362px;
+  max-width: calc(100vw - 16px);
+  // 覆盖 Select 按触发器宽度设置的内联 min-width。
+  min-width: 0 !important;
+  border-radius: 12px;
+}
+
+div.community-model-select-popup:global(.ant-select-dropdown) {
+  padding: 0;
+}
+
+.drop-select-wrapper {
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+}
+
+.select-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 24px;
+  padding: 0 12px;
+  color: var(--Colors-Use-Neutral-Text-1-Title);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.5px;
+}
+
+.select-title-left,
+.select-title-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.select-title-right {
+  :global(button.ant-btn) {
+    height: 24px;
+    padding: 4px;
+    gap: 4px;
+    font-size: 12px;
+    line-height: 16px;
+
+    svg {
+      width: 16px;
+      height: 16px;
+    }
+  }
+
+  :global(button.ant-btn-icon-only) {
+    width: 24px;
+  }
+}
+
+.select-title-info {
+  color: var(--Colors-Use-Neutral-Text-3-Secondary);
+}
+
+.select-title-divider {
+  width: 1px;
+  height: 12px;
+  margin: 0 4px;
+  background: var(--Colors-Use-Neutral-Border);
+}
+
+.select-option {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--Colors-Use-Neutral-Text-1-Title);
+
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 400;
+  overflow: hidden;
+
+  .select-option-text {
+    display: var(--ai-footer-selector-label-display, inline);
+    min-width: 0;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+  > :first-child {
+    flex-shrink: 0;
+  }
+  .select-option-effort {
+    display: var(--ai-footer-selector-label-display, inline);
+    flex-shrink: 0;
+    color: var(--Colors-Use-Neutral-Text-4-Help-text);
+    line-height: 16px;
+    letter-spacing: 0.5px;
+  }
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+  .model-item {
+    width: 16px;
+    height: 16px;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+  }
+}
+
+.model-name-content {
+  min-height: 60px;
+  padding: 4px 4px 8px;
+  .edit-content-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+
+    .edit-content-options {
+      display: flex;
+      align-items: center;
+      flex-direction: column;
+      width: 100%;
+      .edit-content-options-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+        cursor: pointer;
+        border-radius: 4px;
+        padding: 4px 8px;
+        width: 100%;
+        height: 24px;
+        color: var(--Colors-Use-Neutral-Text-1-Title);
+        font-size: 12px;
+        line-height: 16px;
+        letter-spacing: 0.5px;
+        &:hover {
+          background-color: var(--Colors-Use-Neutral-Bg-Hover);
+        }
+      }
+      .edit-content-options-empty {
+        text-align: center;
+        padding: 30px 8px 20px;
+        color: var(--Colors-Use-Neutral-Text-3-Secondary);
+        font-size: 12px;
+      }
+      .edit-content-check {
+        display: grid;
+        width: 16px;
+        place-items: center;
+        color: var(--Colors-Use-Main-Primary);
+        svg {
+          width: 16px;
+          height: 16px;
+        }
+      }
+    }
+  }
+  .model-name-list {
+    max-height: min(192px, 50vh);
+    overflow-y: auto;
+  }
+}
+
+.option-label-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+
+  .label {
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    word-break: break-all;
+    color: var(--Colors-Use-Neutral-Text-1-Title);
+  }
+  .option-icon-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    svg {
+      width: 16px;
+      height: 16px;
+    }
+  }
+}

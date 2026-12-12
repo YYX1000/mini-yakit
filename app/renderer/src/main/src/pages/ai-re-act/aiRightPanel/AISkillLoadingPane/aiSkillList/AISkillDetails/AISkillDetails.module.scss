@@ -1,0 +1,9 @@
+.skill-details {
+  width: var(--skill-preview-width, 600px);
+}
+
+.editor-container {
+  padding: 4px;
+  height: var(--skill-preview-height, 360px);
+  overflow: hidden;
+}

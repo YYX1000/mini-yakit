@@ -1,0 +1,152 @@
+import path from 'node:path'
+import { createRequire } from 'node:module'
+import { describe, expect, it } from 'vitest'
+
+const require = createRequire(import.meta.url)
+const grpc = require('@grpc/grpc-js')
+const protoLoader = require('@grpc/proto-loader')
+
+const packageDefinition = protoLoader.loadSync(path.resolve(process.cwd(), 'app/protos/grpc.proto'), {
+  keepCase: true,
+  longs: String,
+  enums: String,
+  defaults: true,
+  oneofs: true,
+})
+const { ypb } = grpc.loadPackageDefinition(packageDefinition)
+
+describe('interactive UI gRPC contract', () => {
+  it.each([
+    [false, '00'],
+    [true, '01'],
+  ])('keeps UI capabilities separate from session network debugging (%s)', (networkDebug, flag) => {
+    const method = ypb.Yak.service.StartAIReAct
+    // Encoded by the backend proto: NetworkDebug is field 52, ClientUI is field 53.
+    const wire = Buffer.from(`08011208a003${flag}aa03027b7d`, 'hex')
+    const payload = { IsStart: true, Params: { NetworkDebug: networkDebug, ClientUI: '{}' } }
+
+    expect(method.requestDeserialize(wire)).toMatchObject(payload)
+    expect(method.requestSerialize(payload)).toEqual(wire)
+  })
+})
+
+describe('single-model gRPC contract', () => {
+  it('preserves the session flag in StartAIReAct serialization', () => {
+    const method = ypb.Yak.service.StartAIReAct
+    const payload = method.requestDeserialize(
+      method.requestSerialize({ IsStart: true, Params: { SingleModelMode: true } }),
+    )
+
+    expect(payload.Params.SingleModelMode).toBe(true)
+  })
+
+  it('preserves the global flag in SetAIGlobalConfig serialization', () => {
+    const method = ypb.Yak.service.SetAIGlobalConfig
+    const payload = method.requestDeserialize(method.requestSerialize({ SingleModelMode: true }))
+
+    expect(payload.SingleModelMode).toBe(true)
+  })
+})
+
+describe('script providers and global controls gRPC contract', () => {
+  const script = 'chat = func(req, emit) { return "hello" }'
+
+  it.each([false, true])('preserves script health checks (native tools=%s)', (enableNative) => {
+    const method = ypb.Yak.service.AIConfigHealthCheck
+    const config = { Type: 'yak-script', Script: script, EnableNativeToolCalling: enableNative }
+    const payload = method.requestDeserialize(method.requestSerialize({ Config: config, Content: '测试成功' }))
+
+    expect(payload.Config).toMatchObject(config)
+    expect(payload.Content).toBe('测试成功')
+  })
+
+  it.each([0, 12, 60000])('round-trips saved providers and global controls (RPM=%s)', (rpm) => {
+    const config = {
+      RetryForever: true,
+      NetworkDebug: true,
+      ModelRequestsPerMinute: rpm,
+      IntelligentModels: [
+        {
+          ProviderId: '0',
+          ModelName: 'my-script',
+          Provider: { Type: 'yak-script', Script: script, EnableNativeToolCalling: true },
+        },
+      ],
+    }
+    const setMethod = ypb.Yak.service.SetAIGlobalConfig
+    const saved = setMethod.requestDeserialize(setMethod.requestSerialize(config))
+    const getMethod = ypb.Yak.service.GetAIGlobalConfig
+    const loaded = getMethod.responseDeserialize(getMethod.responseSerialize(saved))
+
+    // 与主进程相同的 longs: String 配置：IPC 接收到的 int64 是字符串。
+    expect(saved).toMatchObject({ ...config, ModelRequestsPerMinute: String(rpm) })
+    expect(loaded).toEqual(saved)
+  })
+})
+
+describe('model vision gRPC contract', () => {
+  it('preserves the engine image fields alongside the context settings', () => {
+    const fieldNumbers = (name) =>
+      Object.fromEntries(packageDefinition['ypb.' + name].type.field.map(({ name: field, number }) => [field, number]))
+
+    expect(fieldNumbers('AIModelConfig')).toMatchObject({
+      SupportsImageInput: 8,
+      ImageTokenEstimator: 9,
+      SupportsImageToolCalling: 10,
+      ContextOwnerId: 11,
+    })
+    expect(fieldNumbers('AIStartParams')).toMatchObject({
+      ImageInput: 54,
+      ModelContextKey: 55,
+      DisableContextAutoAdjust: 56,
+      WorkSpaceId: 57,
+    })
+  })
+
+  it('round-trips explicit true, false and unknown independently', () => {
+    const method = ypb.Yak.service.SetAIGlobalConfig
+    const payload = method.requestDeserialize(
+      method.requestSerialize({
+        IntelligentModels: [
+          { ModelName: 'verified', SupportsImageInput: true, SupportsImageToolCalling: false },
+          { ModelName: 'unknown' },
+        ],
+      }),
+    )
+    expect(payload.IntelligentModels[0].SupportsImageInput).toBe(true)
+    expect(payload.IntelligentModels[0].SupportsImageToolCalling).toBe(false)
+    expect(payload.IntelligentModels[1]).not.toHaveProperty('SupportsImageInput')
+    expect(payload.IntelligentModels[1]).not.toHaveProperty('SupportsImageToolCalling')
+  })
+
+  it('decodes rate-limited probes without inventing a negative capability', () => {
+    const method = ypb.Yak.service.ProbeModelVision
+    const result = method.responseDeserialize(method.responseSerialize({ ImageInputStatus: 'rate_limited' }))
+    expect(result.ImageInputStatus).toBe('rate_limited')
+    expect(result).not.toHaveProperty('SupportsImageInput')
+  })
+
+  it('opts in to model list capabilities while preserving the legacy names and optional booleans', () => {
+    const method = ypb.Yak.service.ListAiModel
+    const request = { Config: '{}', IncludeCapabilities: true }
+    expect(method.requestDeserialize(method.requestSerialize(request))).toEqual(request)
+
+    const ModelName = ['supported', 'unsupported', 'unknown']
+    expect(method.responseDeserialize(method.responseSerialize({ ModelName }))).toEqual({ ModelName, Models: [] })
+    const response = method.responseDeserialize(
+      method.responseSerialize({
+        ModelName,
+        Models: [
+          { ModelName: 'supported', SupportsImageInput: true, SupportsImageToolCalling: false },
+          { ModelName: 'unsupported', SupportsImageInput: false },
+          { ModelName: 'unknown' },
+        ],
+      }),
+    )
+    expect(response.ModelName).toEqual(ModelName)
+    expect(response.Models[0]).toMatchObject({ SupportsImageInput: true, SupportsImageToolCalling: false })
+    expect(response.Models[1].SupportsImageInput).toBe(false)
+    expect(response.Models[2]).not.toHaveProperty('SupportsImageInput')
+    expect(response.Models[2]).not.toHaveProperty('SupportsImageToolCalling')
+  })
+})

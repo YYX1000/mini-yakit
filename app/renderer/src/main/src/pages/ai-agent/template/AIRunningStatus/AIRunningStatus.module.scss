@@ -1,0 +1,79 @@
+.roundBadge,
+.badge:global(.ant-btn) {
+  border: 0;
+  flex-shrink: 0;
+  gap: 8px;
+  max-width: 100%;
+  padding: 0 8px;
+  font-weight: inherit;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.roundBadge {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  border-radius: 9999px;
+  font-size: 12px;
+  color: var(--Colors-Use-Neutral-Text-1-Title);
+  background: var(--Colors-Use-Success-Bg);
+}
+
+.badge:global(.ant-btn):hover {
+  --ai-running-status-bg: var(--Colors-Use-Neutral-Bg-Hover);
+}
+
+.dot {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--Colors-Use-Success-Primary);
+}
+
+.targetReached {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.resetDurationHint {
+  margin-bottom: 8px;
+  color: var(--Colors-Use-Neutral-Text-3-Secondary);
+}
+
+.badge .chevron {
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+}
+
+@container ai-chat-textarea (width < 864px) {
+  .label {
+    display: none;
+  }
+}
+
+@container ai-chat-textarea (width < 512px) {
+  .badge .chevron {
+    display: none;
+  }
+}
+
+@container ai-chat-textarea (width < 410px) {
+  .time {
+    display: none;
+  }
+}
+
+@container ai-chat-textarea (width < 400px) {
+  .round {
+    display: none;
+  }
+
+  .time {
+    display: inline;
+  }
+}

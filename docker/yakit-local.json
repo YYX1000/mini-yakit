@@ -1,0 +1,10 @@
+[
+  { "key": "is-checked-user-agreement", "value": true },
+  { "key": "local_app_version", "value": "1.4.9-1204" },
+  { "key": "no-yak-version-check", "value": true },
+  { "key": "no-autoboot-latest-version-check", "value": true },
+  { "key": "render-crash-screen", "value": false },
+  { "key": "YAKIT_EDITION", "value": "yakit" },
+  { "key": "yakit-port", "value": 9011 },
+  { "key": "yaklang-engine-mode", "value": "local" }
+]

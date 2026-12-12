@@ -1,0 +1,52 @@
+.extra-menu-wrapper {
+  display: flex;
+  gap: 8px;
+  justify-content: right;
+
+  .heard-menu-customize {
+    margin-right: 8px;
+  }
+}
+
+.button-border {
+  border-color: var(--Colors-Use-Neutral-Border);
+
+  &:hover {
+    border-color: var(--Colors-Use-Main-Primary);
+  }
+}
+
+.heard-menu-customize.heard-menu-customize-menu {
+  background: var(--Colors-Use-Main-Bg);
+  border: 1px solid var(--Colors-Use-Main-Border);
+  border-radius: 4px;
+  color: var(--Colors-Use-Main-Primary);
+
+  svg {
+    color: var(--Colors-Use-Main-Primary);
+  }
+}
+
+.menu-popover {
+  margin-top: -12px;
+
+  :global {
+    .ant-popover-inner {
+      padding: 0;
+      border: 1px solid var(--Colors-Use-Neutral-Border);
+      box-shadow: 0px 8px 16px var(--Colors-Use-Basic-Shadow);
+      border-radius: 4px;
+    }
+  }
+}
+
+/* antd 5 迁移：补回 v4 时期被误删的无箭头样式，适配 v5 的箭头选择器 */
+.menu-popover-no-arrow {
+  :global {
+    .ant-popover-content .ant-popover-arrow .ant-popover-arrow-content {
+      background-color: transparent;
+      border: none;
+      box-shadow: none;
+    }
+  }
+}

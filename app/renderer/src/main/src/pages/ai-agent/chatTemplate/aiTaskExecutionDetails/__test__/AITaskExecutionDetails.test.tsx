@@ -1,0 +1,827 @@
+import type { ReactNode } from 'react'
+import type { VirtuosoProps } from 'react-virtuoso'
+import type * as OutlineIcons from '@yakit-libs/yakit-ui-icons/outline'
+import type { AISkillListProps } from '@/pages/ai-re-act/aiRightPanel/AISkillLoadingPane/aiSkillList/type'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createStore } from 'zustand/vanilla'
+import cloneDeep from 'lodash/cloneDeep'
+import type { PlanItemDetailsData, TodoListCardData } from '@/pages/ai-re-act/hooks/aiRender'
+import type { AIAgentGrpcApi } from '@/pages/ai-re-act/hooks/grpcApi'
+import { AIInputEventSyncTypeEnum } from '@/pages/ai-re-act/hooks/grpcApi'
+import { DefaultPlanItemDetailsData } from '@/pages/ai-re-act/hooks/defaultConstant'
+import { AITaskExecutionDetails } from '../AITaskExecutionDetails'
+import { reorderFilterKeys, sortTodoItemsByStatusOrder, TODO_STATUS_FILTER_KEYS } from '../type'
+
+const taskDetailsMap = new Map<string, PlanItemDetailsData>()
+const todoDetail = vi.fn(({ todoData }: { todoData: TodoListCardData }) => (
+  <div data-testid="todo-detail">{todoData.items.map((item) => item.content).join(',')}</div>
+))
+const onSend = vi.fn((..._args: unknown[]) => true)
+const meta = { syncIDMap: new Map<string, boolean>() }
+const sessionStore = createStore(() => ({
+  sessionTaskList: [] as AIAgentGrpcApi.SessionSnapshotTaskSummary[],
+  syncIDUpdate: 0,
+  taskDetailsUpdate: 0,
+}))
+
+/** 可变 i18n 状态：模拟语言切换时 t 结果变、i18nRefresh 抬升（t 引用本身稳定） */
+const { i18nState } = vi.hoisted(() => ({
+  i18nState: {
+    refresh: 0,
+    prefix: '',
+    translate(key: string, options?: Record<string, unknown>) {
+      let text = `${this.prefix}${key}`
+      if (!options) return text
+      return Object.entries(options).reduce((acc, [k, v]) => {
+        if (typeof v === 'string' || typeof v === 'number') {
+          return acc.replace(new RegExp(`\\{\\{${k}\\}\\}`, 'g'), String(v))
+        }
+        return acc
+      }, text)
+    },
+  },
+}))
+
+// i18n 直接回 key，避免测试环境加载懒资源
+vi.mock('@/i18n/useI18nNamespaces', () => ({
+  useI18nNamespaces: () => ({
+    t: (key: string, options?: Record<string, unknown>) => i18nState.translate(key, options),
+    get i18nRefresh() {
+      return i18nState.refresh
+    },
+  }),
+}))
+
+// 本地图标包尚未导出该装饰图标，保留真实任务及技能组件验证。
+vi.mock('@yakit-libs/yakit-ui-icons/outline', async (importOriginal) => ({
+  ...(await importOriginal<typeof OutlineIcons>()),
+  SquareGanttChartOutlined: () => <svg aria-hidden="true" />,
+}))
+
+// 保留真实的数据读取、更新通知和快照逻辑，只隔离会话来源及无关子组件。
+vi.mock('@/pages/ai-re-act/hooks/useCurrentDataBySession', () => ({
+  useCurrentRawData: () => ({ taskDetailsMap }),
+  useCurrentStore: () => sessionStore,
+  useCurrentMeta: () => meta,
+}))
+vi.mock('@/pages/ai-re-act/hooks/useCurrentSessionId', () => ({ default: () => 'session-1' }))
+vi.mock('../../../useContext/useDispatcher', () => ({ default: () => ({ onSend }) }))
+vi.mock('@/components/yakitUI/YakitDropdownMenu/YakitDropdownMenu', () => ({
+  YakitDropdownMenu: ({
+    menu,
+    children,
+  }: {
+    menu: { data?: { key: string; label: string }[]; onClick?: (info: { key: string }) => void }
+    children?: ReactNode
+  }) => (
+    <div data-testid="task-dropdown">
+      {children}
+      <ul data-testid="task-dropdown-menu">
+        {(menu.data || []).map((item) => (
+          <li key={item.key}>
+            <button type="button" onClick={() => menu.onClick?.({ key: item.key })}>
+              {item.label}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  ),
+}))
+vi.mock('@/pages/ai-re-act/aiReActChat/aiToDoList/AIToDoListDetail', () => ({
+  AIToDoListDetail: (props: { todoData: TodoListCardData }) => todoDetail(props),
+}))
+vi.mock('@/pages/ai-re-act/aiReActChat/aiToDoList/AIToDoList', () => ({
+  AIToDoListItem: ({ item }: { item: TodoListCardData['items'][number] }) => <div>{item.content}</div>,
+}))
+vi.mock('@/pages/plugins/operator/horizontalScrollCard/HorizontalScrollCard', () => ({
+  HorizontalScrollCardItemInfoMultiple: ({ info, tag }: { info: { Id: string; Data: string }[]; tag: string }) => (
+    <div data-testid={`summary-multiple-${tag}`}>
+      {info.map((item) => (
+        <div key={item.Id}>
+          <div>{item.Data}</div>
+          <div>{item.Id}</div>
+        </div>
+      ))}
+    </div>
+  ),
+}))
+vi.mock('react-virtuoso', () => ({
+  Virtuoso: ({ data, itemContent }: VirtuosoProps<AISkillListProps['data'][number], unknown>) => (
+    <div data-testid="virtuoso-list">
+      {data?.map((item, index) => (
+        <div key={item.name}>{itemContent?.(index, item, undefined)}</div>
+      ))}
+    </div>
+  ),
+}))
+vi.mock('@/components/TableTotalAndSelectNumber/TableTotalAndSelectNumber', () => ({
+  TableTotalAndSelectNumber: () => null,
+}))
+vi.mock('@/components/yakitUI/YakitEmpty/YakitEmpty', () => ({
+  YakitEmpty: ({ title }: { title: string }) => <div>{title}</div>,
+}))
+vi.mock('@/pages/ai-agent/grpc', () => ({ grpcQueryAIForge: vi.fn() }))
+vi.mock('@/pages/ai-agent/aiToolList/utils', () => ({ grpcGetAIToolList: vi.fn() }))
+vi.mock('@/pages/plugins/utils', () => ({ apiQueryYakScript: vi.fn() }))
+vi.mock('@/pages/ai-agent/aiMCP/utils', () => ({ grpcGetAllMCPServers: vi.fn() }))
+vi.mock('../AITaskExecutionDetails.module.scss', () => ({
+  default: new Proxy({}, { get: (_, key) => (key === '__esModule' ? false : key) }),
+}))
+vi.mock('../aiTaskGantt/AITaskGantt.module.scss', () => ({
+  default: new Proxy({}, { get: (_, key) => (key === '__esModule' ? false : key) }),
+}))
+vi.mock('../aiTaskBoard/AITaskBoard.module.scss', () => ({
+  default: new Proxy({}, { get: (_, key) => (key === '__esModule' ? false : key) }),
+}))
+vi.mock('../aiTaskSkillList/AITaskSkillList.module.scss', () => ({
+  default: new Proxy({}, { get: (_, key) => (key === '__esModule' ? false : key) }),
+}))
+vi.mock('../aiTaskStatisticsStatus/AITaskStatisticsStatus.module.scss', () => ({
+  default: new Proxy({}, { get: (_, key) => (key === '__esModule' ? false : key) }),
+}))
+
+const createTask = (taskId: string, summary: string) => {
+  const data = cloneDeep(DefaultPlanItemDetailsData)
+  data.taskId = taskId
+  data.uuid = 'uuid-1'
+  data.perception.summary = summary
+  data.todoList.items = [
+    { id: `${taskId}-todo`, content: `${summary}待办`, status: 'PENDING', created_at: 1, updated_at: 1 },
+  ]
+  data.todoList.stats.pending = 1
+  taskDetailsMap.set(taskId, data)
+  return data
+}
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  taskDetailsMap.clear()
+  todoDetail.mockClear()
+  onSend.mockClear()
+  sessionStore.setState({ sessionTaskList: [], syncIDUpdate: 0, taskDetailsUpdate: 0 }, true)
+  meta.syncIDMap.clear()
+  i18nState.refresh = 0
+  i18nState.prefix = ''
+})
+
+afterEach(() => {
+  cleanup()
+  vi.clearAllTimers()
+  vi.useRealTimers()
+})
+
+describe('AITaskExecutionDetails 技能列表', () => {
+  it('技能合并固定和动态来源后按加载状态分类，显示当前数量并排除 forges', () => {
+    const data = createTask('task-skills', '技能感知')
+    data.skills.fixed = [
+      {
+        name: 'fixed-skill',
+        verbose_name: 'fixed-skill',
+        description: '',
+        category: 'skill',
+        skill_load_state: 'metadata',
+      },
+      {
+        name: 'fixed-loaded',
+        verbose_name: 'fixed-loaded',
+        description: '',
+        category: 'skill',
+        skill_load_state: 'loaded',
+      },
+      { name: 'no-state', verbose_name: 'no-state', description: '', category: 'skill' },
+    ]
+    data.skills.dynamic = [{ name: 'dynamic-skill', description: '', category: 'skill', skill_load_state: 'loaded' }]
+    data.forges.fixed = [{ name: 'fixed-forge', verbose_name: 'fixed-forge', description: '', category: 'forge' }]
+    data.forges.dynamic = [{ name: 'dynamic-forge', description: '', category: 'forge' }]
+    render(<AITaskExecutionDetails taskId="task-skills" />)
+
+    expect(screen.getByText('dynamic-skill')).toBeInTheDocument()
+    expect(screen.getByText('fixed-loaded')).toBeInTheDocument()
+    expect(screen.queryByText('no-state')).not.toBeInTheDocument()
+    expect(screen.queryByText('fixed-skill')).not.toBeInTheDocument()
+    expect(document.querySelector('.plugin-group-title')).toHaveTextContent('2')
+    expect(screen.queryByText('fixed-forge')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', { name: 'AISkillLoadingPane.available' }))
+    expect(screen.getByText('fixed-skill')).toBeInTheDocument()
+    expect(document.querySelector('.plugin-group-title')).toHaveTextContent('1')
+    expect(screen.queryByText('fixed-loaded')).not.toBeInTheDocument()
+    expect(screen.queryByText('no-state')).not.toBeInTheDocument()
+    expect(screen.queryByText('dynamic-skill')).not.toBeInTheDocument()
+    expect(screen.queryByText('YakitButton.add')).not.toBeInTheDocument()
+    expect(screen.queryByText('dynamic-forge')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'YakitButton.add' })).not.toBeInTheDocument()
+    expect(onSend).not.toHaveBeenCalled()
+  })
+
+  it('Token 排序依次升序、降序、恢复原顺序', () => {
+    const data = createTask('task-sort', '排序')
+    data.skills.dynamic = [
+      { name: 'middle', description: '', category: 'skill', skill_load_state: 'loaded', token_count: 20 },
+      { name: 'large', description: '', category: 'skill', skill_load_state: 'loaded', token_count: 30 },
+      { name: 'small', description: '', category: 'skill', skill_load_state: 'loaded', token_count: 10 },
+      { name: 'available-large', description: '', category: 'skill', skill_load_state: 'metadata', token_count: 30 },
+      { name: 'available-small', description: '', category: 'skill', skill_load_state: 'metadata', token_count: 10 },
+    ]
+    render(<AITaskExecutionDetails taskId="task-sort" />)
+    const names = () =>
+      within(screen.getByTestId('virtuoso-list'))
+        .getAllByRole('listitem')
+        .map((row) => row.querySelector('[title]')?.textContent)
+    expect(names()).toEqual(['middle', 'large', 'small'])
+    fireEvent.click(screen.getByRole('button', { name: 'AISkillLoadingPane.sortByTokens' }))
+    expect(names()).toEqual(['small', 'middle', 'large'])
+    fireEvent.click(screen.getByRole('radio', { name: 'AISkillLoadingPane.available' }))
+    expect(names()).toEqual(['available-large', 'available-small'])
+    fireEvent.click(screen.getByRole('radio', { name: 'AISkillLoadingPane.loaded' }))
+    expect(names()).toEqual(['small', 'middle', 'large'])
+    fireEvent.click(screen.getByRole('button', { name: 'AISkillLoadingPane.sortByTokensAscending' }))
+    expect(names()).toEqual(['large', 'middle', 'small'])
+    fireEvent.click(screen.getByRole('button', { name: 'AISkillLoadingPane.sortByTokensDescending' }))
+    expect(names()).toEqual(['middle', 'large', 'small'])
+  })
+
+  it('任务详情切换任务后技能保持只读，不发送添加或回执刷新请求', () => {
+    const first = createTask('task-a', '任务甲')
+    const second = createTask('task-b', '任务乙')
+    first.skills.dynamic = [{ name: 'skill-a', description: '', category: 'skill', skill_load_state: 'metadata' }]
+    second.skills.dynamic = [{ name: 'skill-b', description: '', category: 'skill', skill_load_state: 'metadata' }]
+    const { rerender } = render(<AITaskExecutionDetails taskId="task-a" />)
+    fireEvent.click(screen.getByRole('radio', { name: 'AISkillLoadingPane.available' }))
+    rerender(<AITaskExecutionDetails taskId="task-b" />)
+    expect(screen.queryByText('skill-a')).not.toBeInTheDocument()
+    expect(screen.getByText('skill-b')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'YakitButton.add' })).not.toBeInTheDocument()
+    expect(within(screen.getByTestId('virtuoso-list')).queryByRole('button')).not.toBeInTheDocument()
+    act(() => {
+      sessionStore.setState({ syncIDUpdate: 1 })
+      vi.advanceTimersByTime(300)
+    })
+    expect(onSend).not.toHaveBeenCalled()
+  })
+
+  it.each(['tool', 'plugins', 'mcp'] as const)('%s 保留固定/动态页签、当前数量和头部添加', (category) => {
+    const data = createTask('task-capabilities', '工具')
+    data[category].fixed = [{ name: 'fixed-item', verbose_name: 'fixed-item', description: '', category: 'tool' }]
+    data[category].dynamic = [
+      { name: 'dynamic-one', verbose_name: 'dynamic-one', description: '', category: 'tool' },
+      { name: 'dynamic-two', verbose_name: 'dynamic-two', description: '', category: 'tool' },
+    ]
+    render(<AITaskExecutionDetails taskId="task-capabilities" />)
+    expect(document.querySelector('.plugin-group-title')).toHaveTextContent('1')
+    expect(screen.getByText('fixed-item')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', { name: 'AITaskExecutionDetails.dynamicLoad' }))
+    expect(document.querySelector('.plugin-group-title')).toHaveTextContent('2')
+    expect(screen.getByRole('button', { name: 'YakitButton.add' })).toBeInTheDocument()
+  })
+
+  it('技能头部仅在已加载时提供排序按钮，不提供手动刷新', () => {
+    const data = createTask('task-refresh', '刷新')
+    data.skills.dynamic = [{ name: 'skill', description: '', category: 'skill', skill_load_state: 'metadata' }]
+    render(<AITaskExecutionDetails taskId="task-refresh" />)
+    expect(onSend).not.toHaveBeenCalled()
+    const header = document.querySelector('.skill-card-header') as HTMLElement
+    expect(within(header).getByRole('button', { name: 'AISkillLoadingPane.sortByTokens' })).toBeInTheDocument()
+    expect(within(header).getByRole('radio', { name: 'AISkillLoadingPane.loaded' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'YakitButton.refresh' })).not.toBeInTheDocument()
+    fireEvent.click(within(header).getByRole('button', { name: 'AISkillLoadingPane.sortByTokens' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'AISkillLoadingPane.available' }))
+    expect(within(header).queryByRole('button', { name: /AISkillLoadingPane\.sortByTokens/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'YakitButton.add' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'YakitButton.refresh' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', { name: 'AISkillLoadingPane.loaded' }))
+    expect(within(header).getByRole('button', { name: 'AISkillLoadingPane.sortByTokensAscending' })).toBeInTheDocument()
+  })
+
+  it('只有 forges 时不展示技能区域', () => {
+    const data = createTask('task-forges', 'Forge 感知')
+    data.forges.fixed = [{ name: 'fixed-forge', verbose_name: 'fixed-forge', description: '', category: 'forge' }]
+    data.forges.dynamic = [{ name: 'dynamic-forge', description: '', category: 'forge' }]
+    render(<AITaskExecutionDetails taskId="task-forges" />)
+
+    expect(screen.queryByText('AITaskExecutionDetails.skill')).not.toBeInTheDocument()
+    expect(screen.queryByText('fixed-forge')).not.toBeInTheDocument()
+    expect(screen.queryByText('dynamic-forge')).not.toBeInTheDocument()
+  })
+})
+
+describe('AITaskExecutionDetails 快照刷新', () => {
+  it('taskId 切换立即读取新任务，即使两个任务的 uuid 相同', () => {
+    createTask('task-a', '任务 A 感知')
+    createTask('task-b', '任务 B 感知')
+    const { rerender } = render(<AITaskExecutionDetails taskId="task-a" />)
+    expect(screen.getByText('任务 A 感知')).toBeInTheDocument()
+
+    rerender(<AITaskExecutionDetails taskId="task-b" />)
+
+    expect(screen.queryByText('任务 A 感知')).not.toBeInTheDocument()
+    expect(screen.getByText('任务 B 感知')).toBeInTheDocument()
+    expect(screen.getByTestId('todo-detail')).toHaveTextContent('任务 B 感知待办')
+  })
+
+  it.each(['missing-task', ''])('切换到无数据的 taskId %j 时立即清空旧详情', (taskId) => {
+    createTask('task-a', '旧任务感知')
+    const { rerender } = render(<AITaskExecutionDetails taskId="task-a" />)
+    expect(screen.getByTestId('todo-detail')).toHaveTextContent('旧任务感知待办')
+
+    rerender(<AITaskExecutionDetails taskId={taskId} />)
+
+    expect(screen.queryByText('旧任务感知')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('todo-detail')).not.toBeInTheDocument()
+    expect(screen.getByText('AITaskExecutionDetails.emptyTodoTitle')).toBeInTheDocument()
+  })
+
+  it('uuid 变化并收到更新通知后生成新快照并刷新详情', () => {
+    const data = createTask('task-a', '刷新前感知')
+    render(<AITaskExecutionDetails taskId="task-a" />)
+    const previousTodo = todoDetail.mock.calls.at(-1)![0].todoData
+
+    data.perception.summary = '刷新后感知'
+    data.todoList.items[0].content = '刷新后待办'
+    data.uuid = 'uuid-2'
+    act(() => sessionStore.setState((state) => ({ taskDetailsUpdate: state.taskDetailsUpdate + 1 })))
+    act(() => vi.advanceTimersByTime(3000))
+
+    expect(screen.queryByText('刷新前感知')).not.toBeInTheDocument()
+    expect(screen.getByText('刷新后感知')).toBeInTheDocument()
+    expect(screen.getByTestId('todo-detail')).toHaveTextContent('刷新后待办')
+    expect(todoDetail.mock.calls.at(-1)![0].todoData).not.toBe(previousTodo)
+    expect(previousTodo.items[0].content).toBe('刷新前感知待办')
+  })
+
+  it('Map 条目原地修改且 uuid 不变时，更新通知和父组件重渲染均不污染已渲染快照', () => {
+    const data = createTask('task-a', '原始感知')
+    const { rerender } = render(<AITaskExecutionDetails taskId="task-a" taskName="原始标题" />)
+    const renderedTodo = todoDetail.mock.calls.at(-1)![0].todoData
+
+    data.perception.summary = '未发布感知'
+    data.todoList.items[0].content = '未发布待办'
+    data.todoList.items[0].status = 'DONE'
+    data.todoList.stats.pending = 0
+    data.todoList.stats.done = 1
+    act(() => sessionStore.setState((state) => ({ taskDetailsUpdate: state.taskDetailsUpdate + 1 })))
+    act(() => vi.advanceTimersByTime(3000))
+    // 改变非数据属性，确保 React.memo 不会跳过本次组件渲染。
+    rerender(<AITaskExecutionDetails taskId="task-a" taskName="新标题" />)
+
+    expect(screen.getByLabelText('AITaskExecutionDetails.selectTask')).toHaveTextContent('新标题')
+    expect(screen.getByText('原始感知')).toBeInTheDocument()
+    expect(screen.queryByText('未发布感知')).not.toBeInTheDocument()
+    expect(screen.getByTestId('todo-detail')).toHaveTextContent('原始感知待办')
+    expect(todoDetail.mock.calls.at(-1)![0].todoData).toBe(renderedTodo)
+    expect(renderedTodo.items[0]).toMatchObject({ content: '原始感知待办', status: 'PENDING' })
+    expect(renderedTodo.stats).toMatchObject({ pending: 1, done: 0 })
+  })
+})
+
+/** 漏洞个数在竖向指标列表行内，限定在该行断言避免与其它「暂无」冲突 */
+const getRiskMetric = () => screen.getByText('AITaskExecutionDetails.riskCount').parentElement as HTMLElement
+
+describe('AITaskExecutionDetails 漏洞个数', () => {
+  it('risk_level_count 按严重/高危/中危/低危/信息映射，info 与 other 合并', () => {
+    const data = createTask('task-risk', '漏洞映射感知')
+    data.execution.risk_level_count = {
+      critical: 4,
+      high: 6,
+      warning: 1,
+      low: 3,
+      info: 5,
+      other: 3,
+      total: 22,
+    }
+    render(<AITaskExecutionDetails taskId="task-risk" />)
+
+    const riskMetric = getRiskMetric()
+    expect(riskMetric).toHaveTextContent('4｜6｜1｜3｜8')
+    for (const value of ['4', '6', '1', '3', '8']) {
+      expect(within(riskMetric).getByText(value)).toBeInTheDocument()
+    }
+  })
+
+  it('等级计数为 0 时不展示该等级', () => {
+    const data = createTask('task-risk-partial-zero', '漏洞过滤感知')
+    data.execution.risk_level_count = {
+      critical: 2,
+      high: 0,
+      warning: 0,
+      low: 1,
+      info: 0,
+      other: 0,
+      total: 3,
+    }
+    render(<AITaskExecutionDetails taskId="task-risk-partial-zero" />)
+
+    const riskMetric = getRiskMetric()
+    expect(within(riskMetric).getByText('2')).toBeInTheDocument()
+    expect(within(riskMetric).getByText('1')).toBeInTheDocument()
+    expect(riskMetric.textContent || '').not.toMatch(/(^|[｜])0([｜]|$)/)
+    expect(riskMetric).toHaveTextContent('2｜1')
+  })
+
+  it('缺 risk_level_count 时回退展示 risk_count', () => {
+    const data = createTask('task-risk-fallback', '漏洞回退感知')
+    // 模拟后端未下发等级明细，仅有总数
+    delete (data.execution as { risk_level_count?: unknown }).risk_level_count
+    data.execution.risk_count = 9
+    render(<AITaskExecutionDetails taskId="task-risk-fallback" />)
+
+    const riskMetric = getRiskMetric()
+    expect(riskMetric).toHaveTextContent('AITaskExecutionDetails.riskCount9')
+    expect(within(riskMetric).getByText('9')).toBeInTheDocument()
+  })
+
+  it('无 execution 时显示「暂无」', () => {
+    const data = createTask('task-risk-empty', '无执行感知')
+    delete (data as { execution?: unknown }).execution
+    render(<AITaskExecutionDetails taskId="task-risk-empty" />)
+
+    const riskMetric = getRiskMetric()
+    expect(riskMetric).toHaveTextContent('AITaskExecutionDetails.riskCountAITaskExecutionDetails.noData')
+    expect(within(riskMetric).getByText('AITaskExecutionDetails.noData')).toBeInTheDocument()
+  })
+})
+
+describe('AITaskExecutionDetails 任务统计视图切换', () => {
+  const createTaskWithStatuses = (taskId: string) => {
+    const data = cloneDeep(DefaultPlanItemDetailsData)
+    data.taskId = taskId
+    data.uuid = 'uuid-1'
+    data.perception.summary = '多状态感知'
+    data.todoList.items = [
+      { id: 't-pending', content: '排队任务', status: 'PENDING', created_at: 1, updated_at: 1 },
+      { id: 't-doing', content: '执行任务', status: 'DOING', created_at: 1, updated_at: 1 },
+      { id: 't-done', content: '完成任务', status: 'DONE', created_at: 1, updated_at: 1 },
+      { id: 't-skipped', content: '跳过任务', status: 'SKIPPED', created_at: 1, updated_at: 1 },
+      { id: 't-deleted', content: '删除任务', status: 'DELETED', created_at: 1, updated_at: 1 },
+    ]
+    data.todoList.stats = { pending: 1, doing: 1, done: 1, skipped: 1, deleted: 1 }
+    taskDetailsMap.set(taskId, data)
+    return data
+  }
+
+  /** 状态统计：标题与看板列头/甘特图状态标签重名，需过滤出 stat-item 内的那个 */
+  const getStatCount = (title: string) => {
+    const el = screen.getAllByText(title).find((node) => node.closest('.stat-item'))
+    const item = el!.closest('.stat-item') as HTMLElement
+    return (item.querySelector('.stat-count') as HTMLElement).textContent
+  }
+
+  const getStatItem = (title: string) =>
+    screen
+      .getAllByText(title)
+      .find((node) => node.closest('.stat-item'))!
+      .closest('.stat-item') as HTMLElement
+
+  it('看板视图：按状态分组各列并展示统计计数', () => {
+    createTaskWithStatuses('task-board')
+    render(<AITaskExecutionDetails taskId="task-board" />)
+
+    // 默认甘特图；切到看板后再断言列头
+    fireEvent.click(screen.getByText('AITaskExecutionDetails.board'))
+
+    // 统计卡计数与状态分组一致
+    expect(getStatCount('AITaskExecutionDetails.statusCreated')).toBe('5')
+    expect(getStatCount('AITaskExecutionDetails.statusPending')).toBe('1')
+    expect(getStatCount('AITaskExecutionDetails.statusDoing')).toBe('1')
+    expect(getStatCount('AITaskExecutionDetails.statusDone')).toBe('1')
+    expect(getStatCount('AITaskExecutionDetails.statusSkipped')).toBe('1')
+    expect(getStatCount('AITaskExecutionDetails.statusDeleted')).toBe('1')
+
+    // 看板列头与列卡片（看板列标题与统计卡标题重名，用重名仅存在于看板的列定位）
+    expect(screen.getByText('AITaskExecutionDetails.columnDoing')).toBeInTheDocument()
+    expect(screen.getByText('AITaskExecutionDetails.columnSkippedOrDeleted')).toBeInTheDocument()
+    expect(screen.getByText('排队任务')).toBeInTheDocument()
+    expect(screen.getByText('执行任务')).toBeInTheDocument()
+    expect(screen.getByText('完成任务')).toBeInTheDocument()
+    expect(screen.getByText('跳过任务')).toBeInTheDocument()
+    expect(screen.getByText('删除任务')).toBeInTheDocument()
+    // 甘特图未渲染
+    expect(document.querySelector('.ai-task-gantt')).toBeNull()
+  })
+
+  it('点击状态统计可隐藏对应待办，再次点击恢复', () => {
+    createTaskWithStatuses('task-filter')
+    render(<AITaskExecutionDetails taskId="task-filter" />)
+
+    expect(screen.getByText('排队任务')).toBeInTheDocument()
+    expect(screen.getByText('执行任务')).toBeInTheDocument()
+
+    fireEvent.click(getStatItem('AITaskExecutionDetails.statusPending'))
+    expect(screen.queryByText('排队任务')).not.toBeInTheDocument()
+    expect(screen.getByText('执行任务')).toBeInTheDocument()
+
+    fireEvent.click(getStatItem('AITaskExecutionDetails.statusPending'))
+    expect(screen.getByText('排队任务')).toBeInTheDocument()
+  })
+
+  it('点击已创建在全隐藏与全显示之间切换', () => {
+    createTaskWithStatuses('task-filter-all')
+    render(<AITaskExecutionDetails taskId="task-filter-all" />)
+
+    expect(screen.getByText('排队任务')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('AITaskExecutionDetails.statusCreated'))
+    expect(screen.queryByText('排队任务')).not.toBeInTheDocument()
+    expect(screen.queryByText('执行任务')).not.toBeInTheDocument()
+    expect(screen.queryByText('完成任务')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByText('AITaskExecutionDetails.statusCreated'))
+    expect(screen.getByText('排队任务')).toBeInTheDocument()
+    expect(screen.getByText('执行任务')).toBeInTheDocument()
+  })
+
+  it('默认渲染甘特图视图：时间轴与状态分组统计，可切到看板再切回', () => {
+    createTaskWithStatuses('task-gantt')
+    render(<AITaskExecutionDetails taskId="task-gantt" />)
+
+    // 默认即甘特图：条带上方叠状态与文字，无左侧 Todo list
+    expect(document.querySelector('.ai-task-gantt')).not.toBeNull()
+    expect(screen.queryByText('Todo list')).not.toBeInTheDocument()
+    expect(screen.getByText('排队任务')).toBeInTheDocument()
+    expect(screen.getByText('删除任务')).toBeInTheDocument()
+    expect(getStatCount('AITaskExecutionDetails.statusCreated')).toBe('5')
+    // 看板列头不再渲染（「待处理」在甘特图状态标签中仍存在，用看板独有的列头断言）
+    expect(screen.queryByText('AITaskExecutionDetails.columnSkippedOrDeleted')).not.toBeInTheDocument()
+
+    // 切到看板
+    fireEvent.click(screen.getByText('AITaskExecutionDetails.board'))
+    expect(document.querySelector('.ai-task-gantt')).toBeNull()
+    expect(screen.getByText('AITaskExecutionDetails.columnSkippedOrDeleted')).toBeInTheDocument()
+
+    // 再切回甘特图
+    fireEvent.click(screen.getByText('AITaskExecutionDetails.progress'))
+    expect(document.querySelector('.ai-task-gantt')).not.toBeNull()
+    expect(screen.queryByText('AITaskExecutionDetails.columnSkippedOrDeleted')).not.toBeInTheDocument()
+  })
+
+  it('拖拽状态统计项后，甘特图按从左到右的状态顺序排列', () => {
+    createTaskWithStatuses('task-stat-drag')
+    render(<AITaskExecutionDetails taskId="task-stat-drag" />)
+    if (!document.querySelector('.ai-task-gantt')) {
+      fireEvent.click(screen.getByText('AITaskExecutionDetails.progress'))
+    }
+
+    const getGanttNames = () =>
+      Array.from(document.querySelectorAll('.ai-task-gantt .bar-label-name')).map((el) => el.textContent)
+    const getStatLabels = () =>
+      Array.from(document.querySelectorAll('.stats-overview .stat-label')).map((el) => el.textContent)
+
+    expect(getGanttNames()[0]).toBe('执行任务')
+    expect(getStatLabels()).toEqual([
+      'AITaskExecutionDetails.statusCreated',
+      'AITaskExecutionDetails.statusDoing',
+      'AITaskExecutionDetails.statusPending',
+      'AITaskExecutionDetails.statusDone',
+      'AITaskExecutionDetails.statusSkipped',
+      'AITaskExecutionDetails.statusDeleted',
+    ])
+
+    const store: Record<string, string> = {}
+    const dataTransfer = {
+      dropEffect: 'move',
+      effectAllowed: 'move',
+      files: [] as File[],
+      items: [] as unknown[],
+      types: [] as string[],
+      setData(type: string, val: string) {
+        store[type] = val
+        if (!this.types.includes(type)) this.types.push(type)
+      },
+      getData(type: string) {
+        return store[type] || ''
+      },
+      clearData() {
+        Object.keys(store).forEach((key) => delete store[key])
+      },
+      setDragImage() {},
+    }
+    const from = getStatItem('AITaskExecutionDetails.statusPending')
+    const to = getStatItem('AITaskExecutionDetails.statusDoing')
+
+    fireEvent.dragStart(from, { dataTransfer })
+    fireEvent.dragEnter(to, { dataTransfer })
+    fireEvent.drop(to, { dataTransfer })
+    fireEvent.dragEnd(from, { dataTransfer })
+
+    // dragEnd 后浏览器可能再发 click；skipClickRef 在 setTimeout(0) 前应挡住误触筛选
+    fireEvent.click(getStatItem('AITaskExecutionDetails.statusPending'))
+    expect(screen.getByText('排队任务')).toBeInTheDocument()
+    expect(getStatItem('AITaskExecutionDetails.statusPending')).not.toHaveClass('stat-item-hidden')
+
+    expect(getStatLabels()).toEqual([
+      'AITaskExecutionDetails.statusCreated',
+      'AITaskExecutionDetails.statusPending',
+      'AITaskExecutionDetails.statusDoing',
+      'AITaskExecutionDetails.statusDone',
+      'AITaskExecutionDetails.statusSkipped',
+      'AITaskExecutionDetails.statusDeleted',
+    ])
+    expect(getGanttNames().slice(0, 2)).toEqual(['排队任务', '执行任务'])
+    const legendLabels = Array.from(document.querySelectorAll('.gantt-legend .legend-item span:last-child')).map(
+      (el) => el.textContent,
+    )
+    expect(legendLabels[0]).toBe('AITaskExecutionDetails.statusPending')
+    expect(legendLabels[1]).toBe('AITaskExecutionDetails.statusDoing')
+  })
+
+  it('无待办时两种视图均不渲染', () => {
+    const data = cloneDeep(DefaultPlanItemDetailsData)
+    data.taskId = 'task-empty'
+    data.uuid = 'uuid-1'
+    data.todoList.items = []
+    taskDetailsMap.set('task-empty', data)
+    render(<AITaskExecutionDetails taskId="task-empty" />)
+
+    expect(screen.getByText('AITaskExecutionDetails.emptyTodoTitle')).toBeInTheDocument()
+    expect(document.querySelector('.ai-task-board')).toBeNull()
+    expect(document.querySelector('.ai-task-gantt')).toBeNull()
+  })
+
+  it('i18nRefresh 变化后统计卡与看板列标题重算（items 不变）', () => {
+    createTaskWithStatuses('task-i18n-refresh')
+    // taskName 仅用于冲破 React.memo，不参与 todo 缓存派生
+    const { rerender } = render(<AITaskExecutionDetails taskId="task-i18n-refresh" taskName="lang-0" />)
+    fireEvent.click(screen.getByText('AITaskExecutionDetails.board'))
+
+    expect(getStatCount('AITaskExecutionDetails.statusCreated')).toBe('5')
+    expect(screen.getByText('AITaskExecutionDetails.columnDoing')).toBeInTheDocument()
+
+    // 仅改 t 输出并触发重渲、不抬升 i18nRefresh：渲染期文案更新，useCreation 缓存标题仍旧
+    i18nState.prefix = 'en:'
+    rerender(<AITaskExecutionDetails taskId="task-i18n-refresh" taskName="lang-1" />)
+    expect(screen.getByText('en:AITaskExecutionDetails.title')).toBeInTheDocument()
+    expect(getStatCount('AITaskExecutionDetails.statusCreated')).toBe('5')
+    expect(screen.getByText('AITaskExecutionDetails.columnDoing')).toBeInTheDocument()
+
+    // 抬升 i18nRefresh 后缓存文案才重算
+    i18nState.refresh += 1
+    rerender(<AITaskExecutionDetails taskId="task-i18n-refresh" taskName="lang-2" />)
+    expect(getStatCount('en:AITaskExecutionDetails.statusCreated')).toBe('5')
+    expect(getStatCount('en:AITaskExecutionDetails.statusPending')).toBe('1')
+    expect(screen.getByText('en:AITaskExecutionDetails.columnDoing')).toBeInTheDocument()
+    expect(screen.getByText('en:AITaskExecutionDetails.columnSkippedOrDeleted')).toBeInTheDocument()
+    expect(screen.queryByText('AITaskExecutionDetails.statusCreated')).not.toBeInTheDocument()
+  })
+})
+
+describe('AITaskExecutionDetails 任务下拉切换', () => {
+  it('展示 sessionTaskList 中的任务项', () => {
+    createTask('task-a', '任务 A 感知')
+    sessionStore.setState({
+      sessionTaskList: [
+        {
+          task_id: 'task-a',
+          task_name: '任务甲',
+          attempt: 1,
+          status: 'running',
+          is_final: false,
+          updated_at: 1,
+        },
+        {
+          task_id: 'task-b',
+          task_name: '任务乙',
+          attempt: 1,
+          status: 'done',
+          is_final: true,
+          updated_at: 2,
+        },
+      ],
+    })
+    render(<AITaskExecutionDetails taskId="task-a" taskName="任务甲" />)
+
+    const menu = screen.getByTestId('task-dropdown-menu')
+    expect(within(menu).getByText('任务甲')).toBeInTheDocument()
+    expect(within(menu).getByText('任务乙')).toBeInTheDocument()
+    expect(screen.getByLabelText('AITaskExecutionDetails.selectTask')).toHaveTextContent('任务甲')
+  })
+
+  it('点击菜单项切换任务并发送 task_snapshot_sync', () => {
+    createTask('task-a', '任务 A 感知')
+    createTask('task-b', '任务 B 感知')
+    sessionStore.setState({
+      sessionTaskList: [
+        {
+          task_id: 'task-a',
+          task_name: '任务甲',
+          attempt: 1,
+          status: 'running',
+          is_final: false,
+          updated_at: 1,
+        },
+        {
+          task_id: 'task-b',
+          task_name: '任务乙',
+          attempt: 1,
+          status: 'done',
+          is_final: true,
+          updated_at: 2,
+        },
+      ],
+    })
+    render(<AITaskExecutionDetails taskId="task-a" taskName="任务甲" taskGoal="任务甲目标" />)
+
+    expect(screen.getByText('任务甲目标')).toBeInTheDocument()
+
+    fireEvent.click(within(screen.getByTestId('task-dropdown-menu')).getByText('任务乙'))
+
+    expect(screen.getByText('任务 B 感知')).toBeInTheDocument()
+    expect(screen.queryByText('任务 A 感知')).not.toBeInTheDocument()
+    // 快照无 goal：切换后清空，避免仍展示初始任务目标
+    expect(screen.queryByText('任务甲目标')).not.toBeInTheDocument()
+    expect(screen.getByText('AITaskExecutionDetails.noInfo')).toBeInTheDocument()
+    expect(onSend).toHaveBeenCalledTimes(1)
+    expect(onSend).toHaveBeenCalledWith(
+      expect.objectContaining({
+        token: 'session-1',
+        params: expect.objectContaining({
+          IsSyncMessage: true,
+          SyncType: AIInputEventSyncTypeEnum.SYNC_TYPE_TASK_SNAPSHOT,
+          SyncJsonInput: JSON.stringify({ task_id: 'task-b' }),
+        }),
+      }),
+    )
+  })
+
+  it('taskId 切到新任务后，触发器文案跟 sessionTaskList 选中项一致（不沿用旧 taskName）', () => {
+    createTask('task-a', '任务 A 感知')
+    createTask('task-b', '任务 B 感知')
+    sessionStore.setState({
+      sessionTaskList: [
+        {
+          task_id: 'task-a',
+          task_name: '任务甲',
+          attempt: 1,
+          status: 'running',
+          is_final: false,
+          updated_at: 1,
+        },
+        {
+          task_id: 'task-b',
+          task_name: '123',
+          attempt: 1,
+          status: 'running',
+          is_final: false,
+          updated_at: 2,
+        },
+      ],
+    })
+    const { rerender } = render(<AITaskExecutionDetails taskId="task-a" taskName="本机 hostscan" />)
+    expect(screen.getByLabelText('AITaskExecutionDetails.selectTask')).toHaveTextContent('任务甲')
+
+    // 发送新消息后父级只更新 taskId、taskName 仍滞后
+    rerender(<AITaskExecutionDetails taskId="task-b" taskName="本机 hostscan" />)
+    expect(screen.getByLabelText('AITaskExecutionDetails.selectTask')).toHaveTextContent('123')
+    expect(screen.getByText('任务 B 感知')).toBeInTheDocument()
+  })
+})
+
+describe('状态统计拖拽排序工具', () => {
+  it('reorderFilterKeys 向左插入到目标位置（含跨多项）', () => {
+    expect(reorderFilterKeys(TODO_STATUS_FILTER_KEYS, 'pending', 'doing')).toEqual([
+      'pending',
+      'doing',
+      'done',
+      'skipped',
+      'deleted',
+    ])
+    expect(reorderFilterKeys(TODO_STATUS_FILTER_KEYS, 'skipped', 'pending')).toEqual([
+      'doing',
+      'skipped',
+      'pending',
+      'done',
+      'deleted',
+    ])
+  })
+
+  it('reorderFilterKeys 向右插到目标前面（含跨多项）', () => {
+    expect(reorderFilterKeys(TODO_STATUS_FILTER_KEYS, 'doing', 'pending')).toEqual([...TODO_STATUS_FILTER_KEYS])
+    expect(reorderFilterKeys(TODO_STATUS_FILTER_KEYS, 'doing', 'skipped')).toEqual([
+      'pending',
+      'done',
+      'doing',
+      'skipped',
+      'deleted',
+    ])
+    expect(reorderFilterKeys(TODO_STATUS_FILTER_KEYS, 'doing', 'deleted')).toEqual([
+      'pending',
+      'done',
+      'skipped',
+      'doing',
+      'deleted',
+    ])
+  })
+
+  it('reorderFilterKeys 非法或同位置不改顺序', () => {
+    expect(reorderFilterKeys(TODO_STATUS_FILTER_KEYS, 'created', 'pending')).toEqual([...TODO_STATUS_FILTER_KEYS])
+    expect(reorderFilterKeys(TODO_STATUS_FILTER_KEYS, 'pending', 'pending')).toEqual([...TODO_STATUS_FILTER_KEYS])
+  })
+
+  it('sortTodoItemsByStatusOrder 按状态从左到右排，同状态保序', () => {
+    const items = [
+      { id: 'a', status: 'PENDING' },
+      { id: 'b', status: 'DOING' },
+      { id: 'c', status: 'PENDING' },
+    ]
+    expect(sortTodoItemsByStatusOrder(items, ['doing', 'pending']).map((item) => item.id)).toEqual(['b', 'a', 'c'])
+  })
+})

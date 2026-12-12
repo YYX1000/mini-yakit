@@ -1,0 +1,18 @@
+.ai-schedule-list-wrapper {
+  position: relative;
+  .ai-schedule-list-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px 4px 12px;
+    .search-icon {
+      width: 16px;
+      height: 16px;
+      color: var(--Colors-Use-Neutral-Disable);
+      svg {
+        width: 16px;
+        height: 16px;
+      }
+    }
+  }
+}

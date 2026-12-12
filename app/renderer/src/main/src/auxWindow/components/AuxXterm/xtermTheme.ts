@@ -1,0 +1,51 @@
+import type { Theme } from '@/hook/useTheme'
+import { GetMainColor } from '@/utils/envfile'
+import { getYakitColorVars } from '@/utils/yakitColorVars'
+
+export const getXtermTheme = () => {
+  const theme = (document.documentElement.dataset.theme as Theme | undefined) ?? 'light'
+  const vars = getYakitColorVars(theme, GetMainColor(theme))
+  return {
+    foreground: vars['--Colors-Use-Neutral-Text-1-Title'],
+    background: vars['--Colors-Use-Neutral-Bg'],
+    cursor: vars['--Colors-Use-Main-Primary'],
+    cursorAccent: vars['--Colors-Use-Neutral-Bg'],
+    selectionBackground: vars['--Colors-Use-Main-Focus'],
+    selectionForeground: vars['--Colors-Use-Neutral-Text-1-Title'],
+    selectionInactiveBackground: vars['--Colors-Use-Neutral-Disable'],
+    black: vars['--Colors-Use-Neutral-Bg'],
+    red: vars['--Colors-Use-Error-Primary'],
+    green: vars['--yakit-colors-Green-80'],
+    yellow: vars['--yakit-colors-Orange-80'],
+    blue: vars['--yakit-colors-Blue-80'],
+    magenta: vars['--yakit-colors-Magenta-80'],
+    cyan: vars['--yakit-colors-Lake-blue-80'],
+    white: vars['--Colors-Use-Neutral-Text-1-Title'],
+    brightBlack: vars['--Colors-Use-Neutral-Disable'],
+    brightRed: vars['--yakit-colors-Error-80'],
+    brightGreen: vars['--yakit-colors-Green-100'],
+    brightYellow: vars['--yakit-colors-Orange-100'],
+    brightBlue: vars['--yakit-colors-Blue-100'],
+    brightMagenta: vars['--yakit-colors-Magenta-100'],
+    brightCyan: vars['--yakit-colors-Lake-blue-100'],
+    brightWhite: vars['--Colors-Use-Neutral-Text-1-Title'],
+    extendedAnsi: [
+      vars['--Colors-Use-Neutral-Bg'],
+      vars['--Colors-Use-Neutral-Bg-Hover'],
+      vars['--Colors-Use-Neutral-Disable'],
+      vars['--Colors-Use-Neutral-Border'],
+      vars['--yakit-colors-Blue-80'],
+      vars['--yakit-colors-Green-80'],
+      vars['--yakit-colors-Orange-80'],
+      vars['--yakit-colors-Error-80'],
+      vars['--yakit-colors-Blue-100'],
+      vars['--yakit-colors-Magenta-80'],
+      vars['--yakit-colors-Lake-blue-80'],
+      vars['--yakit-colors-Green-100'],
+      vars['--yakit-colors-Orange-100'],
+      vars['--yakit-colors-Error-100'],
+      vars['--Colors-Use-Blue-Primary'],
+      vars['--Colors-Use-Main-Primary'],
+    ],
+  }
+}

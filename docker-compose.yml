@@ -1,0 +1,16 @@
+services:
+  mini-yakit:
+    build:
+      context: .
+      args:
+        # 可固定引擎版本；默认跟随 latest
+        YAK_ENGINE_VERSION: latest
+        # 国内可设置：NPM_REGISTRY=https://registry.npmmirror.com docker compose up -d --build
+        NPM_REGISTRY: "${NPM_REGISTRY:-}"
+    image: mini-yakit:latest
+    # 只在本机回环暴露 MCP，避免把“可发送任意 HTTP 请求”的能力开放到公网
+    ports:
+      - "127.0.0.1:11432:11432"
+    # Chromium/Xvfb 需要足够的共享内存
+    shm_size: "1gb"
+    restart: unless-stopped

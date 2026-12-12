@@ -1,0 +1,93 @@
+.menu-codec-wrapper {
+  width: 100%;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  .func-btn-body {
+    width: 54px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 2px 0;
+  }
+
+  .exchange-btn-wrapper {
+    width: 24px;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    .exchange-btn {
+      width: 24px;
+      height: 24px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      svg {
+        width: 16px;
+        height: 16px;
+        color: var(--Colors-Use-Neutral-Text-3-Secondary);
+      }
+    }
+    .exchange-btn:hover {
+      svg {
+        color: var(--Colors-Use-Main-Primary);
+      }
+    }
+  }
+
+  .input-textarea-wrapper {
+    flex: 1;
+    height: 100%;
+    position: relative;
+    .input-textarea-body {
+      height: 72px;
+      padding-right: 22px;
+      background: var(--Colors-Use-Neutral-Bg-Hover);
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--Colors-Use-Neutral-Text-1-Title);
+      resize: none;
+    }
+    .input-textarea-copy {
+      position: absolute;
+      right: 4px;
+      bottom: 2px;
+      width: 24px;
+      height: 24px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      .copy-icon-style {
+        margin-left: 0;
+      }
+      .copy-icon-ban {
+        cursor: not-allowed;
+      }
+      svg {
+        width: 16px;
+        height: 16px;
+      }
+    }
+  }
+}
+
+.codec-menu-popover {
+  :global {
+    .ant-popover-inner {
+      padding: 6px 4px 4px 4px;
+      max-height: 300px;
+      overflow: auto;
+    }
+  }
+}
+
+.codec-menu-btn,
+.encode-menu-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}

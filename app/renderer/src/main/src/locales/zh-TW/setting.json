@@ -1,0 +1,140 @@
+{
+  "SystemConfig": {
+    "systemSettings": "系統設定",
+    "watermark": "浮水印",
+    "on": "開",
+    "off": "關",
+    "watermarkContent": "浮水印內容",
+    "enterCustomWatermark": "請輸入自定義水印內容",
+    "watermarkPlaceholder": "不超過 15 個字",
+    "default": "預設",
+    "custom": "自定義"
+  },
+  "SoftwareSettings": {
+    "projectManagement": "專案管理",
+    "remoteMode": "遠端模式"
+  },
+  "SettingsPage": {
+    "searchPlaceholder": "請輸入關鍵詞搜尋",
+    "group": {
+      "preference": "偏好設定",
+      "system": "系統設定",
+      "ai": "AI 設定"
+    },
+    "item": {
+      "general": "一般",
+      "appearance": "外觀",
+      "shortcut-key": "鍵盤快捷鍵",
+      "reverse": "全域反連",
+      "system-proxy": "系統代理",
+      "global-config": "全域設定",
+      "right-click-plugins": "右鍵外掛管理",
+      "ai-config": "AI 設定",
+      "ai-model": "模型",
+      "yak-mcp": "Yak MCP",
+      "http-header-visibility": "HTTP 標頭隱藏"
+    },
+    "general": {
+      "workspace": "工作空間",
+      "usedSpace": "佔用空間：{{size}}",
+      "calculating": "計算中...",
+      "openDirectory": "打開目錄",
+      "pluginSource": "外掛來源",
+      "privateDomain": "私有域地址",
+      "required": "必填",
+      "setProxy": "設定代理",
+      "proxyHint": "特殊情況無法造訪外掛商店時，可設定代理進行造訪",
+      "proxyPlaceholder": "設定代理"
+    },
+    "appearance": {
+      "theme": "主題",
+      "followSystem": "跟隨系統",
+      "light": "亮色",
+      "dark": "暗色",
+      "mode": "模式",
+      "classic": "經典模式",
+      "classicDesc": "該模式就是之前的選單首頁佈局",
+      "securityExpert": "安全專家模式",
+      "securityExpertDesc": "將選單列和固定頁面調整為滲透常用功能，整體更簡潔明瞭",
+      "scan": "掃描模式",
+      "scanDesc": "將選單列和首頁重點放在掃描性功能上，方便快捷",
+      "language": "語言",
+      "languageSetting": "語言設定",
+      "langZh": "Chinese (Simplified) 簡體中文",
+      "langEn": "English",
+      "langZhTW": "Chinese (Traditional) 繁體中文"
+    },
+    "aiModel": {
+      "intelligent": "主模型",
+      "lightweight": "輔助模型",
+      "vision": "視覺模型"
+    },
+    "yakMcp": {
+      "openHistory": "打開調用歷史",
+      "enableColumn": "開啟",
+      "allSources": "全部來源",
+      "statusFilter": "工具狀態",
+      "allStatuses": "全部狀態",
+      "enabledOnly": "已啟用",
+      "disabledOnly": "已關閉",
+      "searchPlaceholder": "搜尋工具名稱、描述或服務，如「截圖」",
+      "clearFilters": "清空篩選",
+      "resultCount": "共 {{count}} 個工具 · {{enabled}} 個已啟用",
+      "batchScope": "僅操作目前篩選結果",
+      "enableResults": "全部啟用",
+      "disableResults": "全部關閉",
+      "batchProgress": "正在更新 {{completed}} / {{total}}",
+      "batchResult": "更新完成：成功 {{success}} 個，失敗 {{failed}} 個",
+      "loadingTools": "正在載入完整工具列表…",
+      "configLoadFailed": "MCP 設定載入失敗，請重試後再修改。",
+      "retryConfig": "重新載入設定",
+      "configSaveFailed": "MCP 設定儲存失敗，已保留修改，請重試。",
+      "retrySaveConfig": "重試儲存設定",
+      "loadFailed": "工具列表載入失敗，請重試",
+      "retry": "重試",
+      "noResults": "沒有符合的工具",
+      "noResultsHint": "試試其他關鍵字，或調整來源和狀態篩選",
+      "refreshTools": "重新整理",
+      "toolConfigHint": "僅顯示已開啟能力層的工具。支援中英文搜尋，開關修改在下次啟動 MCP 時生效。"
+    },
+    "rightClickPlugins": {
+      "tabSingle": "History (單選)",
+      "tabMultiple": "History (多選)",
+      "tabPacket": "資料包"
+    },
+    "screenshot": {
+      "title": "截圖設定",
+      "selectDirectory": "選擇資料夾",
+      "resetDirectory": "恢復預設",
+      "description": "透過設定選單「截圖 → 截全螢幕」，將目前可見頁面儲存為 PNG。預設儲存在本機工作空間的 screenshots 資料夾；變更目錄立即生效，現有截圖不會移動。",
+      "failed": "截圖設定操作失敗：{{error}}",
+      "watermarkEnabled": "啟用時間浮水印",
+      "watermarkDescription": "使用目前電腦的系統時間和時區。",
+      "watermarkPosition": "浮水印位置",
+      "positions": {
+        "top-left": "左上角",
+        "top-right": "右上角",
+        "bottom-left": "左下角",
+        "bottom-right": "右下角"
+      }
+    }
+  },
+  "HTTPHeaderVisibilitySettings": {
+    "description": "清單內的標頭會在 WebFuzzer、History（含流量分析等流量詳情）、MITM 的編輯器中折疊顯示；需在編輯器內開啟標頭隱藏。僅影響顯示，不修改原始封包或傳送內容；標頭名稱不區分大小寫。",
+    "request": "請求標頭",
+    "response": "回應標頭",
+    "count": "{{count}} 項",
+    "remove": "刪除 {{header}}",
+    "placeholder": "輸入標頭名稱，例如 x-custom-header",
+    "newHeader": "新增{{role}}名稱",
+    "add": "新增",
+    "cancelAdd": "取消新增",
+    "clear": "清空清單",
+    "restoreDefaults": "恢復預設值",
+    "invalidName": "請輸入有效的 HTTP 標頭名稱，不包含冒號、空格或標頭值",
+    "duplicateName": "該標頭名稱已在清單中（不區分大小寫）",
+    "saveFailed": "儲存標頭隱藏設定失敗：{{error}}",
+    "loadFailed": "讀取設定失敗，請重試",
+    "retry": "重試"
+  }
+}

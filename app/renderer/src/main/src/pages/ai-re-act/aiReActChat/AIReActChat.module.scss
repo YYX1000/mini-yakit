@@ -1,0 +1,368 @@
+@use '../styles/mixin.scss' as mixin;
+
+@mixin content-side($type) {
+  .content-#{$type}-side {
+    width: 257px;
+    height: 100%;
+    display: flex;
+    @if $type == 'left' {
+      border-right: 1px solid var(--Colors-Use-Neutral-Border);
+      // transition:
+      //     border-right 0.3s ease-in-out,
+      //     width 0.3s ease-in-out;
+    } @else {
+      justify-content: space-between;
+      border-left: 1px solid var(--Colors-Use-Neutral-Border);
+      // transition:
+      //     border-left 0.3s ease-in-out,
+      //     width 0.3s ease-in-out;
+    }
+    .open-wrapper {
+      width: 0;
+      height: 100%;
+      overflow: hidden;
+      opacity: 0;
+    }
+    @content;
+  }
+  .content-#{$type}-side-hidden {
+    overflow: hidden;
+    width: 30px;
+    .open-wrapper {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      opacity: 1;
+      padding: 8px 4px 4px;
+      cursor: pointer;
+      .text {
+        color: var(--Colors-Use-Neutral-Text-1-Title);
+        font-size: 12px;
+        font-weight: 500;
+        line-height: 16px;
+        text-align: center;
+      }
+      .side-header-btn {
+        border-radius: 50%;
+        background: var(--Colors-Use-Basic-Background);
+      }
+    }
+  }
+}
+%display-flex-center {
+  display: flex;
+  align-items: center;
+}
+%display-column-center {
+  display: flex;
+  flex-direction: column;
+}
+// #region AIReActChat
+.ai-re-act {
+  @extend %display-flex-center;
+  align-items: flex-start;
+  height: 100%;
+  width: 100%;
+  // 预留宽度继承自公共布局，内部面板由下方规则覆盖。
+  // 内容左移半个预留宽度，在剩余区域居中。
+  --ai-right-panel-content-shift: calc(var(--ai-right-panel-chat-slot-width, 0px) / -2);
+  --ai-content-gutter: 8px;
+  // 内容宽度不超过 864px 或扣除面板、左右 gutter 后的可用宽度。
+  --ai-right-panel-content-track-width: min(
+    864px,
+    calc(100% - var(--ai-right-panel-chat-slot-width, 0px) - 2 * var(--ai-content-gutter, 0px))
+  );
+  --ai-summary-track-inset: 0px;
+
+  @container ai-chat-content (width > 1152px) {
+    &:has(.chat-footer [data-ai-summary-row]:not(:empty)) {
+      // 仅有添加按钮时占 24px，加上标签列两侧各 4px 的内边距。
+      --ai-summary-side-width: 32px;
+      --ai-summary-track-inset: max(
+        0px,
+        calc(var(--ai-summary-side-width) - max(0px, (100% - var(--ai-right-panel-chat-slot-width, 0px) - 880px) / 2))
+      );
+    }
+
+    &:has(.chat-footer [data-ai-summary-row] [data-ai-summary-tag]) {
+      --ai-summary-side-width: 144px;
+    }
+  }
+  position: relative;
+  overflow: hidden;
+
+  // 内部面板正常模式（含间距）。
+  &:has([data-ai-right-panel]) {
+    --ai-right-panel-slot-width: 325px;
+    // 另有 8px 滚动条占位和 8px gutter，实际距面板左侧最小 8px。
+    --ai-right-panel-chat-slot-width: 305px;
+  }
+
+  // 内部面板小屏模式（含间距）。
+  &:has([data-ai-right-panel-small='true']) {
+    --ai-right-panel-slot-width: 61px;
+    --ai-right-panel-chat-slot-width: 45px;
+  }
+
+  // transition: width 0.3s ease-in-out;
+  .open-wrapper {
+    width: 0;
+    height: 100%;
+    overflow: hidden;
+    opacity: 0;
+  }
+}
+
+@include content-side('re-act') {
+  width: 100%;
+  border-left: 0;
+}
+.ai-re-act-chat {
+  width: 100%;
+  height: 100%;
+  padding-bottom: 12px;
+  display: flex;
+  background: var(--Colors-Use-Basic-Background);
+
+  @container ai-chat-tab (width < 840px) {
+    padding-bottom: 8px;
+  }
+}
+.ai-re-act-chat-hidden {
+  width: 0;
+  overflow: hidden;
+}
+
+.chat-review-container {
+  // 沿用聊天区完整高度，横向排除导航占位。
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+
+  > * {
+    pointer-events: auto;
+  }
+}
+
+.ai-re-act-chat:has(> [data-session-question-navigation]) .chat-review-container {
+  left: 24px;
+}
+
+.chat-container {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+  height: 100%;
+  @extend %display-column-center;
+}
+
+.connection-error {
+  @include mixin.ai-right-panel-content-track;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+.chat-layout-wrapper {
+  // 保持滚动容器的父级全宽，避免 Virtuoso 滚动条停在内容轨道右侧。
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transform: none;
+}
+
+.chat-footer {
+  width: 100%;
+  min-height: 96px;
+  // 与消息滚动区预留相同的 8px 滚动条宽度（theme/scrollbar.scss）。
+  padding: 0 8px 0 0;
+  box-sizing: border-box;
+  display: flex;
+  justify-content: center;
+  .footer-body {
+    @include mixin.ai-right-panel-content-track;
+    box-sizing: border-box;
+    height: 100%;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .footer-inputs {
+    .milkdown-input {
+      min-height: 64px;
+      max-height: 100px;
+    }
+    .footer-inputs-file-list {
+      display: flex;
+      flex-direction: column;
+      padding: 1px;
+      border-radius: 12px;
+    }
+    .draggingFromTree {
+      outline: 2px dashed var(--Colors-Use-Main-Primary);
+      background: rgba(64, 158, 255, 0.06);
+    }
+
+    .dragHint {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      pointer-events: none;
+
+      font-size: 14px;
+      color: var(--Colors-Use-Main-Primary);
+      background: rgba(255, 255, 255, 0.6);
+      backdrop-filter: blur(2px);
+    }
+  }
+}
+
+// #endregion
+
+// #region Footer
+.rounded-icon-btn {
+}
+.stop-icon {
+  animation: icon-breath 1s linear infinite;
+}
+@keyframes icon-breath {
+  0% {
+    transform: scale(0.8);
+    border-color: rgba(255, 255, 255, 0);
+  }
+  25% {
+    transform: scale(0.9);
+    border-color: rgba(255, 255, 255, 0.5);
+  }
+  50% {
+    transform: scale(1.1);
+    border-color: rgba(255, 255, 255, 0.5);
+  }
+  75% {
+    transform: scale(0.9);
+    border-color: rgba(255, 255, 255, 0.5);
+  }
+  100% {
+    transform: scale(0.8);
+    border-color: rgba(255, 255, 255, 0);
+  }
+}
+
+// #endregion
+
+.side-header-btn {
+  background: var(--Colors-Use-Basic-Background);
+}
+.timeline-message {
+  width: 100%;
+  height: 100%;
+
+  background: var(--Colors-Use-Neutral-Bg-Hover);
+  color: var(--Colors-Use-Neutral-Text-2-Primary);
+  padding: 8px;
+  margin: 0;
+  font-size: 12px;
+}
+
+.notify-message {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  background-color: var(--Colors-Use-Neutral-Bg);
+  border-radius: 12px;
+  color: var(--Colors-Use-Neutral-Text-1-Title);
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.5px;
+  padding: 10px 12px 8px;
+  gap: 8px;
+  margin-bottom: 8px;
+
+  .notify-label {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 4px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .notify-icon {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+
+    svg {
+      width: 16px;
+      height: 16px;
+    }
+  }
+
+  .notify-icon-error {
+    padding-top: 1px;
+    color: var(--Colors-Use-Error-Primary);
+  }
+
+  .notify-icon-yellow {
+    color: var(--Colors-Use-Warning-Primary);
+  }
+
+  .notify-actions {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 4px;
+  }
+
+  .content-wrapper {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden; // 关键：隐藏滚动出该容器的文本
+    white-space: nowrap;
+    color: var(--Colors-Use-Neutral-Text-4-Help-text);
+    .marquee-inner {
+      display: flex;
+      width: max-content; // 确保宽度紧贴内容撑开
+      animation: scroll-marquee 20s linear infinite;
+    }
+
+    .content {
+      display: flex;
+      flex: 0 0 auto;
+      align-items: center;
+      white-space: nowrap;
+      padding-right: 80px;
+    }
+  }
+}
+
+@keyframes scroll-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}

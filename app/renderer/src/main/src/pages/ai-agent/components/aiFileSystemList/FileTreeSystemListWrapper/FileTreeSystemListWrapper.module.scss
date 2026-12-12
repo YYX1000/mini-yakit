@@ -1,0 +1,126 @@
+.file-tree-system {
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  &-loading {
+    min-height: 80px;
+  }
+  &-body {
+    overflow: auto;
+    &-virtual {
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+  }
+  &-fill {
+    height: 100%;
+    overflow: hidden;
+    .file-tree-system-body {
+      flex: 1;
+      min-height: 0;
+    }
+  }
+  &-title {
+    padding: 4px 0;
+    display: flex;
+    height: 32px;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--Colors-Use-Neutral-Text-1-Title);
+    line-height: 16px;
+    &:hover &-icon {
+      display: flex;
+    }
+    &-toggle {
+      height: 24px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+      cursor: pointer;
+      .file-tree-system-title-text {
+        color: var(--Colors-Use-Neutral-Text-1-Title);
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 16px;
+        letter-spacing: 0.5px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      svg {
+        flex-shrink: 0;
+        width: 12px;
+        height: 12px;
+        color: var(--Colors-Use-Neutral-Text-4-Help-text);
+      }
+    }
+    &-icon {
+      display: none;
+      align-items: center;
+      gap: 4px;
+    }
+    &-btn {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      justify-content: center;
+    }
+    &-icon svg {
+      width: 16px;
+      height: 16px;
+      color: var(--Colors-Use-Neutral-Text-3-Secondary);
+    }
+  }
+}
+.dropdown-menu {
+  > div:first-of-type {
+    width: 100%;
+  }
+}
+
+.file-tree-system-sidebar {
+  min-width: 0;
+  overflow-x: hidden;
+
+  .file-tree-system-title {
+    flex-shrink: 0;
+    padding: 0 12px;
+  }
+  .file-tree-system-title-icon {
+    flex-shrink: 0;
+  }
+  .file-tree-system-title-toggle .file-tree-system-count {
+    flex-shrink: 0;
+    margin-inline-end: 0;
+  }
+
+  .file-tree-system-body {
+    padding: 4px 8px;
+    overflow-x: hidden;
+    overflow-y: auto;
+
+    :global {
+      .ant-tree,
+      .ant-tree-list,
+      .ant-tree-list-holder,
+      .ant-tree-list-holder-inner {
+        min-width: 0;
+        max-width: 100%;
+      }
+      .ant-tree-list-holder-inner {
+        align-items: stretch;
+      }
+      .ant-tree-treenode {
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+        overflow: hidden;
+        padding-left: 12px;
+      }
+    }
+  }
+}

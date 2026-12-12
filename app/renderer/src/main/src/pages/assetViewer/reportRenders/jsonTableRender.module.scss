@@ -1,0 +1,178 @@
+.fold-table {
+  :global {
+    tbody {
+      display: none;
+    }
+    .ant-table {
+      overflow: hidden;
+    }
+    .ant-table.ant-table-bordered > .ant-table-title {
+      height: 33px;
+      min-height: 33px;
+      padding: 0 12px;
+      background-color: var(--Colors-Use-Basic-Background);
+      border-color: var(--Colors-Use-Neutral-Border);
+    }
+    // table相关
+    .ant-table-thead > tr > th,
+    .ant-table-tbody > tr > td {
+      padding: 8px 16px;
+    }
+    .ant-table-thead > tr > th {
+      color: var(--Colors-Use-Neutral-Text-1-Title);
+      font-size: 12px;
+      font-style: normal;
+      font-weight: 500;
+      line-height: 16px;
+      background: var(--Colors-Use-Neutral-Bg);
+    }
+    .ant-table.ant-table-bordered > .ant-table-container {
+      border-color: var(--Colors-Use-Neutral-Border);
+    }
+    .ant-table.ant-table-bordered > .ant-table-container > .ant-table-content > table,
+    .ant-table.ant-table-bordered > .ant-table-container > .ant-table-header > table {
+      border-color: var(--Colors-Use-Neutral-Border);
+    }
+    .ant-table-tbody {
+      background-color: var(--Colors-Use-Basic-Background);
+    }
+    .ant-table-thead > tr > th,
+    .ant-table-tbody > tr > td {
+      border-bottom: 1px solid var(--Colors-Use-Neutral-Border);
+      color: var(--Colors-Use-Neutral-Text-1-Title);
+    }
+    .ant-table.ant-table-bordered > .ant-table-container > .ant-table-content > table > thead > tr > th,
+    .ant-table.ant-table-bordered > .ant-table-container > .ant-table-content > table > tbody > tr > td,
+    .ant-table.ant-table-bordered > .ant-table-container > .ant-table-header > table > thead > tr > th,
+    .ant-table.ant-table-bordered > .ant-table-container > .ant-table-body > table > tbody > tr > td {
+      border-right: 1px solid var(--Colors-Use-Neutral-Border);
+    }
+    .ant-table-tbody > tr.ant-table-row:hover > td,
+    .ant-table-tbody > tr > td.ant-table-cell-row-hover {
+      background: var(--Colors-Use-Neutral-Bg-Hover);
+    }
+    .ant-table-filter-trigger:hover {
+      color: transparent;
+      background: transparent;
+    }
+    a.ant-typography-ellipsis-single-line,
+    span.ant-typography-ellipsis-single-line {
+      color: var(--Colors-Use-Neutral-Text-1-Title);
+    }
+  }
+}
+
+.risk-table {
+  :global {
+    // 长表头换行时压缩滚动区，保证整张预览表仍不超过 400px。
+    .ant-table-container {
+      display: flex;
+      flex-direction: column;
+      max-height: 400px;
+    }
+    .ant-table-header {
+      flex-shrink: 0;
+    }
+    .ant-table-body {
+      min-height: 0;
+      // Ant Table 设置 scroll.y 后默认强制显示滚动条，这里仅在内容溢出时显示。
+      overflow-y: auto !important;
+    }
+    .ant-table {
+      overflow: hidden;
+    }
+    .ant-table.ant-table-bordered > .ant-table-title {
+      height: 33px;
+      min-height: 33px;
+      padding: 0 12px;
+      background-color: var(--Colors-Use-Basic-Background);
+      border-color: var(--Colors-Use-Neutral-Border);
+    }
+    // table相关
+    .ant-table-thead > tr > th,
+    .ant-table-tbody > tr > td {
+      padding: 8px 16px;
+    }
+    .ant-table-thead > tr > th {
+      color: var(--Colors-Use-Neutral-Text-1-Title);
+      font-size: 12px;
+      font-style: normal;
+      font-weight: 500;
+      line-height: 16px;
+      background: var(--Colors-Use-Neutral-Bg);
+    }
+    .ant-table.ant-table-bordered > .ant-table-container {
+      border-color: var(--Colors-Use-Neutral-Border);
+    }
+    .ant-table.ant-table-bordered > .ant-table-container > .ant-table-content > table,
+    .ant-table.ant-table-bordered > .ant-table-container > .ant-table-header > table {
+      border-color: var(--Colors-Use-Neutral-Border);
+    }
+    .ant-table-tbody {
+      background-color: var(--Colors-Use-Basic-Background);
+    }
+    .ant-table-thead > tr > th,
+    .ant-table-tbody > tr > td {
+      border-bottom: 1px solid var(--Colors-Use-Neutral-Border);
+      color: var(--Colors-Use-Neutral-Text-1-Title);
+    }
+    .ant-table.ant-table-bordered > .ant-table-container > .ant-table-content > table > thead > tr > th,
+    .ant-table.ant-table-bordered > .ant-table-container > .ant-table-content > table > tbody > tr > td,
+    .ant-table.ant-table-bordered > .ant-table-container > .ant-table-header > table > thead > tr > th,
+    .ant-table.ant-table-bordered > .ant-table-container > .ant-table-body > table > tbody > tr > td {
+      border-right: 1px solid var(--Colors-Use-Neutral-Border);
+    }
+    .ant-table-tbody > tr.ant-table-row:hover > td,
+    .ant-table-tbody > tr > td.ant-table-cell-row-hover {
+      background: var(--Colors-Use-Neutral-Bg-Hover);
+    }
+    .ant-table-filter-trigger:hover {
+      color: transparent;
+      background: transparent;
+    }
+    a.ant-typography-ellipsis-single-line,
+    span.ant-typography-ellipsis-single-line {
+      color: var(--Colors-Use-Neutral-Text-1-Title);
+    }
+  }
+  :global([data-report-scrollable='false']) & {
+    :global {
+      // 表头和表体分开渲染，需要同步去掉短表多出来的滚动条占位列。
+      .ant-table-header:has(.ant-table-cell-scrollbar) > table > colgroup > col:last-child,
+      .ant-table-cell-scrollbar {
+        display: none;
+      }
+    }
+  }
+}
+
+.virtual-report-table {
+  height: 400px;
+  min-width: 0;
+  border: 1px solid var(--Colors-Use-Neutral-Border);
+}
+
+.virtual-table-scroll-container {
+  overscroll-behavior: contain;
+}
+
+.virtual-fold-trigger {
+  cursor: pointer;
+}
+
+.virtual-cell-content {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.merged-table-wrapper {
+  min-width: 0;
+}
+
+.merged-table-pagination {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 8px;
+}

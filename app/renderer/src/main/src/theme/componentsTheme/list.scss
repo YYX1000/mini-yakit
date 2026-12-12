@@ -1,0 +1,37 @@
+// ========================== antd list to yakit start ==========================
+.yakit-list {
+  .ant-spin {
+    color: var(--Colors-Use-Main-Primary);
+  }
+
+  .ant-spin-dot-item {
+    background-color: var(--Colors-Use-Main-Primary);
+  }
+
+  .ant-card:not(.ant-card-bordered) {
+    box-shadow: none;
+  }
+
+  /* antd 5 Empty 简易图用 FastColor 解析 CSS 变量会失败，暗色填充发黑；改跟主题色 */
+  .ant-empty {
+    .ant-empty-description {
+      color: var(--Colors-Use-Neutral-Text-3-Secondary);
+    }
+    svg ellipse {
+      fill: var(--Colors-Use-Neutral-Bg-Hover);
+    }
+    svg g {
+      stroke: var(--Colors-Use-Neutral-Border);
+    }
+    svg path[fill] {
+      fill: var(--Colors-Use-Neutral-Bg);
+    }
+  }
+}
+
+.yakit-list-bordered {
+  border: 1px solid var(--Colors-Use-Neutral-Border);
+  border-radius: 4px;
+}
+
+// ========================== antd list to yakit end ==========================

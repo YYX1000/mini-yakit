@@ -1,0 +1,174 @@
+{
+  "RiskQuery": {
+    "advanced_query": "高级查询"
+  },
+  "IPList": {
+    "ipStatistics": "IP 统计"
+  },
+  "VulnerabilityLevel": {
+    "vulnerabilityLevel": "漏洞等级"
+  },
+  "VulnerabilityType": {
+    "top10VulnerabilityTypes": "漏洞类型 Top 10",
+    "resetTipAfterManualSelection": "手动选择所有漏洞类型后，点击重置即可查看所有数据"
+  },
+  "YakitRiskTable": {
+    "uploadData": "上传数据",
+    "uploadingData": "正在上传数据",
+    "uploadInProgress": "数据上传中，请勿重复操作",
+    "uploadMissingProject": "缺少当前项目名称，无法上传数据",
+    "uploadLoginRequired": "请先登录后上传数据",
+    "uploadResult": "上传完成：成功 {{SuccessCount}} 条，失败 {{FailedCount}} 条",
+    "uploadFailed": "上传漏洞与风险失败：{{error}}",
+    "uploadUnsupported": "当前引擎不支持批量上传漏洞与风险，请升级引擎",
+    "batch_modify_mark": "修改标记",
+    "delete_selected_risks": "删除所选漏洞",
+    "confirm_clear_filtered_risks": "确定清空当前筛选结果中的所有漏洞与风险吗？此操作不可恢复。",
+    "batch_mark_hint": "将统一修改 {{count}} 条漏洞的标记，留空的可选项将清空原值。",
+    "title": "标题",
+    "type": "类型",
+    "level": "等级",
+    "disposal_status": "处置状态",
+    "discovery_time": "发现时间",
+    "port_colon": "端口",
+    "vulnerability_description": "漏洞描述",
+    "solution": "解决方案",
+    "source": "来源",
+    "reverse_token": "反连Token",
+    "parameter": "参数",
+    "retest": "复测",
+    "false_positive_feedback": "误报反馈",
+    "please_login_first": "请先登录账号",
+    "focus_risk_not_in_view": "当前列表里没有这条风险，无法定位",
+    "feedback_success": "反馈成功",
+    "vulnerability_not_scanned_by_plugin": "该漏洞未经插件扫描",
+    "select_export_fields": "选择导出字段",
+    "export_html_failed": "导出html失败：",
+    "expand_filter": "展开筛选",
+    "all": "全部",
+    "unread": "未读",
+    "mark_all_as_read": "全部已读",
+    "export_as": "导出为...",
+    "confirm_delete_all_risks": "确定删除所有漏洞与风险吗? 不可恢复",
+    "confirm_delete_selected_risks": "确定删除选择的漏洞与风险吗?不可恢复",
+    "false_positive_feedback_reminder": "误报反馈提醒",
+    "confirm_feedback_prompt": "确认反馈后，整条漏洞信息将会被上传至后台，开发人员将获取漏洞信息进行误报修复。是否确认反馈？",
+    "export_csv": "导出 CSV",
+    "export_html": "导出 html",
+    "vulnerability_detection": "漏洞检测",
+    "RowContextMenu": {
+      "delete_duplicate_title_data": "删除重复标题数据",
+      "openInNewWindow": "新窗口打开"
+    },
+    "queryRisksTotalFailed": "apiQueryRisksTotalByRuntimeId 获取总数失败：",
+    "queryRiskTagsFailed": "查询QueryRiskTags失败：",
+    "queryAvailableRiskTypeFailed": "查询QueryAvailableRiskType失败：",
+    "cvss_score": "CVSS评分",
+    "enter_cvss": "请输入 CVSS 评分",
+    "select_disposal_status": "请选择处置状态"
+  },
+  "YakitRiskEditForm": {
+    "risk_type": "问题类型",
+    "risk_type_required": "请选择或输入问题类型",
+    "cvss_score": "CVSS评分",
+    "cvss_required": "请输入 CVSS 评分",
+    "cvss_range": "CVSS 评分范围为 0.0-10.0",
+    "level": "等级",
+    "disposal_status": "处置状态",
+    "disposal_required": "请选择处置状态",
+    "disposal_placeholder": "请选择或输入处置状态",
+    "pending_verify": "待验证",
+    "confirmed": "确认",
+    "repaired": "已修复",
+    "false_positive": "误报",
+    "closed": "关闭",
+    "verifier": "验证人",
+    "verifier_required": "请选择验证人",
+    "verifier_placeholder": "请搜索并选择验证人",
+    "repair_time": "修复时间",
+    "repair_time_required": "请选择修复时间",
+    "repair_suggestion": "修复建议",
+    "repair_suggestion_placeholder": "请输入修复建议",
+    "disposal_note": "处置说明",
+    "disposal_note_placeholder": "请输入处置说明"
+  },
+  "YakitRiskSelectTag": {
+    "false_positive": "误报",
+    "ignore": "忽略",
+    "processed": "已处理",
+    "pending": "待处理"
+  },
+  "YakitRiskDetails": {
+    "vulnerability_details": "漏洞详情",
+    "data_packet": "数据包",
+    "disposal_log": "处置日志",
+    "dispose_risk": "处置漏洞",
+    "port_colon": "端口：",
+    "discovery_time_colon": "发现时间：",
+    "no_data_packet": "无数据包",
+    "retest": "复测",
+    "type": "类型",
+    "source": "来源",
+    "vulnerability_detection": "漏洞检测",
+    "reverse_token": "反连Token",
+    "verification_status": "验证状态",
+    "verified": "已验证",
+    "not_verified": "未验证",
+    "vulnerability_description": "漏洞描述",
+    "solution": "解决方案",
+    "details": "详情",
+    "originReq": "原始请求",
+    "verificationRecord": "验证记录"
+  },
+  "YakitRiskDetailContent": {
+    "related_code_snippet": "相关代码段"
+  },
+  "YakitCodeScanRiskDetails": {
+    "project": "所属项目：",
+    "discovery_time_colon": "发现时间：",
+    "open_in_code_audit": "在代码审计中打开",
+    "related_data_deleted": "相关数据已被删除"
+  },
+  "AuditResultDescribe": {
+    "vulnerability_detection": "漏洞检测",
+    "type": "类型",
+    "scan_rules": "扫描规则",
+    "vulnerability_description": "漏洞描述",
+    "solution": "解决方案"
+  },
+  "RightBugAuditResultHeader": {
+    "discovery_time_colon": "发现时间：",
+    "project": "所属项目："
+  },
+  "RightBugAuditResult": {
+    "vulnerability_detection": "漏洞检测",
+    "type": "类型",
+    "scan_rules": "扫描规则",
+    "vulnerability_description": "漏洞描述",
+    "solution": "解决方案"
+  },
+  "AuditResultCollapse": {
+    "open_in_code_audit": "在代码审计中打开"
+  },
+  "RiskDisposalLog": {
+    "please_login": "请登录",
+    "no_access_title": "暂无访问权限",
+    "no_access_desc": "登录后即可访问该页面",
+    "empty": "暂无处置日志",
+    "dispose_risk": "处置漏洞",
+    "system": "系统",
+    "publish_comment": "发布评论",
+    "reply_comment": "回复评论",
+    "reply": "回复",
+    "download": "下载",
+    "repair_time": "修复时间：",
+    "repair_department": "修复部门：",
+    "repairer": "修复人：",
+    "reply_prefix": "回复 {{user}} : {{content}}",
+    "image_count": " [图片] * {{count}}",
+    "fetch_logs_failed": "查询处置日志失败",
+    "fetch_flow_logs_failed": "查询流量处置日志失败",
+    "publish_comment_failed": "发布评论失败",
+    "delete_comment_failed": "删除评论失败"
+  }
+}

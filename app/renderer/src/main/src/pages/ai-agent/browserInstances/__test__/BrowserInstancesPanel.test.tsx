@@ -1,0 +1,606 @@
+import type React from 'react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { YakitRoute } from '@/enums/yakitRoute'
+import { usePageInfo } from '@/store/pageInfo'
+import type { BrowserPairingRequest } from '@/pages/browserExtension/browserExtensionClient'
+import type { AIBrowserInstance } from '../browserInstanceStore'
+import type * as BrowserInstanceStoreModule from '../browserInstanceStore'
+
+const { mocks, t } = vi.hoisted(() => {
+  const t = (key: string, options?: Record<string, unknown>) => {
+    if (!options) return key
+    const interpolated = Object.entries(options).reduce(
+      (text, [name, value]) => text.replace(`{{${name}}}`, String(value)),
+      key,
+    )
+    if (interpolated !== key) return interpolated
+    return `${key} ${Object.values(options).join(' ')}`.trim()
+  }
+  return {
+    t,
+    mocks: {
+      isMemfit: vi.fn(() => false),
+      getYTrayStatus: vi.fn<() => Promise<YTrayStatus>>(),
+      installYTray: vi.fn(async () => {}),
+      startYTray: vi.fn(async () => {}),
+      launchYTrayBrowser: vi.fn<(runtimeId?: string) => Promise<string>>(),
+      selectBrowserInstance: vi.fn(),
+      waitForYTrayBrowserConnection: vi.fn(),
+      requestBrowserExtensionSnapshot: vi.fn(),
+      approveBrowserExtensionPairing: vi.fn(),
+      refreshBrowserInstances: vi.fn(),
+      restoreBrowserHistory: vi.fn(),
+      useBrowserInstances: vi.fn(),
+      success: vi.fn(),
+      failed: vi.fn(),
+      modalConfirm: vi.fn(),
+    },
+  }
+})
+
+vi.mock('@/i18n/useI18nNamespaces', () => ({
+  useI18nNamespaces: () => ({
+    t,
+    i18n: { language: 'zh' },
+    i18nRefresh: 0,
+  }),
+}))
+vi.mock('../../aiChatWelcome/AIChatWelcomeSideSetting', () => ({
+  SideSettingButton: () => null,
+}))
+vi.mock('@/components/yakitUI/YakitTag/YakitTag', () => ({
+  YakitTag: ({ children }: { children: React.ReactNode }) => <span>{children}</span>,
+}))
+vi.mock('@/components/yakitUI/YakitSpin/YakitSpin', () => ({
+  YakitSpin: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}))
+vi.mock('@/components/yakitUI/YakitButton/YakitButton', () => ({
+  YakitButton: ({
+    children,
+    onClick,
+    'aria-label': ariaLabel,
+    disabled,
+  }: React.PropsWithChildren<{
+    onClick?: () => void
+    'aria-label'?: string
+    disabled?: boolean
+    loading?: boolean
+    icon?: React.ReactNode
+    type?: string
+    size?: string
+    danger?: boolean
+  }>) => (
+    <button type="button" aria-label={ariaLabel} disabled={disabled} onClick={onClick}>
+      {children}
+    </button>
+  ),
+}))
+vi.mock('@/utils/notification', () => ({
+  success: mocks.success,
+  failed: mocks.failed,
+}))
+vi.mock('@/utils/envfile', () => ({ isMemfit: mocks.isMemfit }))
+vi.mock('@/store/pageInfo', async () => {
+  const { create } = await import('zustand')
+  return {
+    usePageInfo: create(() => ({
+      currentPageTabRouteKey: YakitRoute.HTTPHacker,
+      queryPagesDataById: (route: string, id: string) =>
+        route === YakitRoute.AI_Agent && id === 'session-tab' ? { pageId: id } : undefined,
+    })),
+  }
+})
+vi.mock('@/pages/browserExtension/browserExtensionClient', () => ({
+  requestBrowserExtensionSnapshot: mocks.requestBrowserExtensionSnapshot,
+  approveBrowserExtensionPairing: mocks.approveBrowserExtensionPairing,
+  rejectBrowserExtensionPairing: vi.fn(),
+  callBrowserExtensionCapability: vi.fn(),
+}))
+vi.mock('@/services/electronBridge', () => ({
+  yakitManagedBrowser: {
+    list: vi.fn(async () => []),
+    listYTrayHistory: vi.fn(async () => []),
+    claimYTrayApproval: vi.fn(),
+    restoreYTray: vi.fn(),
+    getYTrayStatus: mocks.getYTrayStatus,
+    installYTray: mocks.installYTray,
+    startYTray: mocks.startYTray,
+    launchYTrayBrowser: mocks.launchYTrayBrowser,
+  },
+}))
+vi.mock('../browserInstanceStore', async () => {
+  const actual = await vi.importActual<typeof BrowserInstanceStoreModule>('../browserInstanceStore')
+  return {
+    ...actual,
+    useBrowserInstances: mocks.useBrowserInstances,
+    refreshBrowserInstances: mocks.refreshBrowserInstances,
+    restoreBrowserHistory: mocks.restoreBrowserHistory,
+    readBrowserThumbnail: vi.fn(async () => undefined),
+    selectBrowserInstance: mocks.selectBrowserInstance,
+    waitForYTrayBrowserConnection: mocks.waitForYTrayBrowserConnection,
+  }
+})
+vi.mock('@/utils/openWebsite', () => ({
+  openExternalWebsite: vi.fn(),
+}))
+vi.mock('../BrowserInstancesGuideEmpty/BrowserInstancesGuideEmpty', () => ({
+  BrowserInstancesGuideEmpty: ({ onOpenManual }: { onOpenManual?: () => void }) => (
+    <button type="button" onClick={onOpenManual}>
+      浏览器引导空态
+    </button>
+  ),
+  BrowserInstancesGuideManual: ({ open }: { open?: boolean; onClose?: () => void }) =>
+    open ? <div role="dialog">新手引导手册</div> : null,
+}))
+vi.mock('@/components/yakitUI/YakitModal/YakitModalConfirm', () => ({
+  YakitModalConfirm: mocks.modalConfirm,
+}))
+vi.mock('@/components/yakitUI/YakitDropdownMenu/YakitDropdownMenu', () => ({
+  YakitDropdownMenu: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}))
+vi.mock('@/components/yakitUI/YakitPopover/YakitPopover', () => ({
+  YakitPopover: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}))
+
+import {
+  BrowserInstanceCard,
+  BrowserInstancesPanel,
+  browserProductLabel,
+  matchBrowserHistory,
+  openPairingWindow,
+  pairingSubtitle,
+} from '../BrowserInstancesPanel'
+
+const emptyBrowserState = () => ({
+  instances: [],
+  history: [] as YTrayBrowserHistoryInstance[],
+  pending: [],
+  selectedId: '',
+  loading: false,
+  error: '',
+  historyError: '',
+  autoApprovalErrors: {},
+})
+
+beforeEach(() => {
+  mocks.useBrowserInstances.mockReturnValue(emptyBrowserState())
+})
+
+const baseInstance = (
+  partial: Partial<AIBrowserInstance> & Pick<AIBrowserInstance, 'id' | 'online'>,
+): AIBrowserInstance => ({
+  installationId: `install-${partial.id}`,
+  name: partial.name || `Browser ${partial.id}`,
+  client: 'Chrome',
+  clientVersion: '131.0.0',
+  origin: `chrome-extension://${partial.id}`,
+  createdAt: 1,
+  lastSeenAt: 1_700_000_000_000,
+  running: false,
+  ...partial,
+})
+
+it('shows the browser reference action only on AI Agent pages as the active tab changes', () => {
+  render(<BrowserInstanceCard instance={baseInstance({ id: 'A', online: true })} />)
+  const reference = () => screen.queryByRole('button', { name: 'BrowserInstances.reference' })
+  const switchTab = (currentPageTabRouteKey: string) => act(() => usePageInfo.setState({ currentPageTabRouteKey }))
+
+  expect(reference()).not.toBeInTheDocument()
+  switchTab(YakitRoute.AI_Agent)
+  expect(reference()).toBeInTheDocument()
+  switchTab('ai-agent-unregistered')
+  expect(reference()).not.toBeInTheDocument()
+  switchTab('session-tab')
+  expect(reference()).toBeInTheDocument()
+  switchTab(YakitRoute.HTTPHacker)
+  expect(reference()).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'BrowserInstances.focus' })).toBeInTheDocument()
+})
+
+it('uses the same URL favicon and fallback in sidebar and material browser cards', () => {
+  const url = 'https://example.com/'
+  const faviconUrl = 'https://example.com/favicon.ico'
+  const cards = (favIconUrl?: string) => {
+    const instance = baseInstance({ id: 'A', online: true, tab: { id: 1, title: 'Example', url, favIconUrl } })
+    return (
+      <>
+        <section aria-label="sidebar">
+          <BrowserInstanceCard instance={instance} />
+        </section>
+        <section aria-label="material">
+          <BrowserInstanceCard instance={instance} variant="material" />
+        </section>
+      </>
+    )
+  }
+  const urlIcon = (name: string) =>
+    within(screen.getByRole('region', { name })).getByText(url).parentElement!.firstElementChild!
+
+  const { rerender } = render(cards())
+  const fallback = urlIcon('sidebar')
+  expect(fallback.querySelector('svg')).toBeInTheDocument()
+  expect(urlIcon('material').isEqualNode(fallback)).toBe(true)
+
+  rerender(cards(faviconUrl))
+  for (const name of ['sidebar', 'material']) {
+    const icon = urlIcon(name)
+    expect(icon).toHaveAttribute('src', faviconUrl)
+    fireEvent.error(icon)
+    expect(urlIcon(name).isEqualNode(fallback)).toBe(true)
+  }
+})
+
+const pairingRequest = (partial: Partial<BrowserPairingRequest> = {}): BrowserPairingRequest => ({
+  id: 'pairing-1',
+  installationId: 'install-1',
+  extensionId: 'ext-1',
+  client: 'Chrome',
+  clientVersion: '131.0.0',
+  origin: 'chrome-extension://ext-1',
+  code: '123456',
+  createdAt: Date.now() - 1_000,
+  expiresAt: Date.now() + 60_000,
+  ...partial,
+})
+
+const historyInstance = (partial: Partial<YTrayBrowserHistoryInstance> = {}): YTrayBrowserHistoryInstance => ({
+  id: '00000000-0000-4000-8000-000000000001',
+  name: 'Browser A',
+  runtime: 'Chrome for Testing',
+  status: 'stopped',
+  startUrl: 'https://start.example/',
+  pageTitle: 'Previous Page',
+  pageUrl: 'https://previous.example/',
+  badge: 'A',
+  startedAt: 1_700_000_000_000,
+  ...partial,
+})
+
+describe('BrowserInstancesPanel helpers', () => {
+  it('browserProductLabel prefers readable product text and drops extension/protocol clients', () => {
+    expect(browserProductLabel({ client: 'extension', clientVersion: '0.2.4' })).toBe('0.2.4')
+    expect(browserProductLabel({ client: 'Chrome', clientVersion: '131.0.0' })).toBe('Chrome 131.0.0')
+    expect(browserProductLabel({ client: 'Chrome for Testing', clientVersion: 'Chrome for Testing 152' })).toBe(
+      'Chrome for Testing 152',
+    )
+    expect(browserProductLabel({ client: '', clientVersion: '1.0.0' })).toBe('1.0.0')
+  })
+
+  it('matchBrowserHistory prefers managedInstanceId, then id, badge, name, and 浏览器 A', () => {
+    const byManaged = historyInstance({ id: 'ytray-uuid', badge: 'Z', name: 'Other' })
+    const byId = historyInstance({ id: 'device-1', badge: 'B', name: 'Other' })
+    const byBadge = historyInstance({ id: 'hist-badge', badge: 'A', name: 'Other' })
+    const byName = historyInstance({ id: 'hist-name', badge: 'C', name: 'Saved Browser' })
+    expect(
+      matchBrowserHistory(baseInstance({ id: 'device-x', online: false, managedInstanceId: 'ytray-uuid' }), [
+        byManaged,
+      ]),
+    ).toBe(byManaged)
+    expect(matchBrowserHistory(baseInstance({ id: 'device-1', online: false }), [byId])).toBe(byId)
+    expect(
+      matchBrowserHistory(baseInstance({ id: 'device-2', online: false, identity: 'A', name: 'Saved Browser' }), [
+        byBadge,
+        byName,
+      ]),
+    ).toBe(byBadge)
+    expect(matchBrowserHistory(baseInstance({ id: 'device-3', online: false, name: 'Saved Browser' }), [byName])).toBe(
+      byName,
+    )
+    expect(matchBrowserHistory(baseInstance({ id: 'device-4', online: false, name: '浏览器 A' }), [byBadge])).toBe(
+      byBadge,
+    )
+    expect(matchBrowserHistory(baseInstance({ id: 'device-5', online: false, name: '浏览器 A' }))).toBeUndefined()
+    expect(
+      matchBrowserHistory(baseInstance({ id: 'device-6', online: false, name: '浏览器 A' }), undefined),
+    ).toBeUndefined()
+  })
+
+  it('history 缺失或历史项 badge 为空时不抛错，并继续按名称匹配', () => {
+    const byName = historyInstance({ id: 'hist-name', badge: '', name: 'Saved Browser' })
+    expect(
+      matchBrowserHistory(baseInstance({ id: 'device-7', online: false, identity: 'A', name: 'Saved Browser' }), [
+        historyInstance({ id: 'blank-badge', badge: undefined as unknown as string, name: 'Other' }),
+        byName,
+      ]),
+    ).toBe(byName)
+    expect(
+      matchBrowserHistory(
+        baseInstance({ id: 'device-8', online: false, name: '浏览器 A' }),
+        null as unknown as YTrayBrowserHistoryInstance[],
+      ),
+    ).toBeUndefined()
+  })
+
+  it('pairingSubtitle uses browser version and appends managed manager', () => {
+    expect(pairingSubtitle(pairingRequest({ origin: 'chrome-extension://a' }))).toBe('Chrome 131.0.0')
+    expect(
+      pairingSubtitle(
+        pairingRequest({
+          origin: 'chrome-extension://a',
+          managedInstance: { manager: 'ytray', instanceId: 'ytray-a', badge: 'A' },
+        }),
+      ),
+    ).toBe('Chrome 131.0.0 · YTray')
+    expect(
+      pairingSubtitle(
+        pairingRequest({
+          origin: 'chrome-extension://a',
+          managedInstance: { manager: 'yakit', instanceId: 'yakit-a', badge: 'A' },
+        }),
+      ),
+    ).toBe('Chrome 131.0.0 · Yakit')
+  })
+})
+
+describe('openPairingWindow', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mocks.requestBrowserExtensionSnapshot.mockResolvedValue({ pending: [], devices: [] })
+    mocks.approveBrowserExtensionPairing.mockResolvedValue({ pending: [], devices: [] })
+    mocks.refreshBrowserInstances.mockResolvedValue(undefined)
+  })
+
+  it('openPairingWindow reports success and failure', async () => {
+    await openPairingWindow(t)
+    expect(mocks.requestBrowserExtensionSnapshot).toHaveBeenCalledWith('POST', '/pairing-window', { ttlSeconds: 120 })
+    expect(mocks.success).toHaveBeenCalled()
+
+    mocks.requestBrowserExtensionSnapshot.mockRejectedValueOnce(new Error('offline'))
+    await openPairingWindow(t)
+    expect(mocks.failed).toHaveBeenCalledWith(expect.stringContaining('pairingWindowFailed'))
+    expect(mocks.failed).toHaveBeenCalledWith(expect.stringContaining('offline'))
+  })
+})
+
+describe('BrowserInstancesPanel interactions', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mocks.isMemfit.mockReturnValue(false)
+    mocks.requestBrowserExtensionSnapshot.mockResolvedValue({ pending: [], devices: [] })
+    mocks.refreshBrowserInstances.mockResolvedValue(undefined)
+    mocks.restoreBrowserHistory.mockResolvedValue(undefined)
+    mocks.modalConfirm.mockImplementation((props: { onOk?: () => Promise<void> | void }) => {
+      const modal = { destroy: vi.fn() }
+      void props.onOk?.()
+      return modal
+    })
+  })
+
+  it.each([
+    { state: 'missing', label: 'YTray.install', method: mocks.installYTray },
+    { state: 'stopped', label: 'YTray.start', method: mocks.startYTray },
+  ] as const)('offers the right YTray action in Memfit when $state', async ({ state, label, method }) => {
+    mocks.isMemfit.mockReturnValue(true)
+    mocks.getYTrayStatus.mockResolvedValue({ state, canInstall: true })
+    mocks.useBrowserInstances.mockReturnValue({
+      instances: [],
+      history: [historyInstance()],
+      pending: [],
+      loading: false,
+      error: '',
+      historyError: '',
+      autoApprovalErrors: {},
+    })
+    render(<BrowserInstancesPanel />)
+
+    const button = await screen.findByRole('button', { name: label })
+    mocks.getYTrayStatus.mockResolvedValue({ state: 'running', canInstall: true, protocolVersion: 1 })
+    fireEvent.click(button)
+    expect(method).toHaveBeenCalledOnce()
+    expect(await screen.findByText('YTray.running')).toBeVisible()
+  })
+
+  it('makes installing YTray the first action on a new WSL setup', async () => {
+    mocks.isMemfit.mockReturnValue(true)
+    mocks.getYTrayStatus.mockResolvedValue({ state: 'missing', canInstall: true, windowsHost: true })
+    mocks.useBrowserInstances.mockReturnValue({
+      instances: [],
+      history: [],
+      pending: [],
+      loading: false,
+      error: '',
+      historyError: 'YTray is unavailable',
+      autoApprovalErrors: {},
+    })
+    render(<BrowserInstancesPanel />)
+
+    expect(await screen.findByText('YTray.setupTitle')).toBeVisible()
+    expect(screen.getByText('YTray.installWindowsDescription')).toBeVisible()
+    expect(screen.queryByText('BrowserInstances.ytrayUnavailable')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'YTray.install' }))
+    expect(mocks.installYTray).toHaveBeenCalledOnce()
+    expect(await screen.findByText('YTray.finishInstallation')).toBeVisible()
+  })
+
+  it('waits for the launched YTray browser through the shared instance store', async () => {
+    const id = '00000000-0000-4000-8000-000000000001'
+    const state = {
+      instances: [],
+      history: [],
+      pending: [],
+      loading: false,
+      error: '',
+      historyError: '',
+      autoApprovalErrors: {},
+    }
+    mocks.isMemfit.mockReturnValue(true)
+    mocks.getYTrayStatus.mockResolvedValue({
+      state: 'running',
+      canInstall: true,
+      protocolVersion: 1,
+      defaultRuntimeId: id,
+      runtimes: [{ id, name: 'Chrome' }],
+    })
+    mocks.launchYTrayBrowser.mockResolvedValue(id)
+    mocks.useBrowserInstances.mockReturnValue(state)
+    const view = render(<BrowserInstancesPanel />)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'YTray.launchBrowser' }))
+    await waitFor(() => expect(mocks.waitForYTrayBrowserConnection).toHaveBeenCalledExactlyOnceWith(id))
+    expect(mocks.launchYTrayBrowser).toHaveBeenCalledWith(id)
+    expect(mocks.selectBrowserInstance).not.toHaveBeenCalled()
+    mocks.useBrowserInstances.mockReturnValue({ ...state, connectingId: id })
+    view.rerender(<BrowserInstancesPanel />)
+    expect(screen.getByText('YTray.connectingBrowser')).toBeVisible()
+  })
+
+  it('shows the Browser Bridge error and retries', async () => {
+    mocks.useBrowserInstances.mockReturnValue({
+      instances: [],
+      history: [],
+      pending: [],
+      loading: false,
+      error: 'unavailable',
+      historyError: '',
+      autoApprovalErrors: {},
+    })
+    render(<BrowserInstancesPanel />)
+    expect(screen.getByText('BrowserInstances.bridgeUnavailable')).toBeInTheDocument()
+    expect(screen.getByText('unavailable')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('BrowserInstances.retry'))
+    expect(mocks.refreshBrowserInstances).toHaveBeenCalled()
+  })
+
+  it('opens the guide from connection help', () => {
+    mocks.useBrowserInstances.mockReturnValue({
+      instances: [],
+      history: [],
+      pending: [],
+      loading: false,
+      error: '',
+      historyError: '',
+      autoApprovalErrors: {},
+    })
+    render(<BrowserInstancesPanel />)
+
+    fireEvent.click(screen.getByLabelText('BrowserInstances.connectionHelp'))
+    expect(screen.getByRole('dialog')).toHaveTextContent('新手引导手册')
+    expect(mocks.requestBrowserExtensionSnapshot).not.toHaveBeenCalled()
+  })
+
+  it('toggles pending, online and restorable history sections', () => {
+    mocks.useBrowserInstances.mockReturnValue({
+      instances: [
+        baseInstance({
+          id: 'online-1',
+          online: true,
+          identity: 'A',
+          name: 'Online Browser',
+          tab: { id: 1, title: 'Current Page', url: 'https://example.test/' },
+        }),
+        baseInstance({ id: 'offline-pairing', online: false, name: 'Old pairing record' }),
+      ],
+      history: [historyInstance()],
+      pending: [pairingRequest({ id: 'pending-1', code: '654321' })],
+      loading: false,
+      error: '',
+      historyError: '',
+      autoApprovalErrors: { 'pending-1': { kind: 'ytray-unavailable' } },
+    })
+    render(<BrowserInstancesPanel />)
+
+    expect(screen.getByTitle('Current Page')).toBeInTheDocument()
+    expect(screen.getByTitle('Current Page').closest('[data-identity="A"]')).toBeInTheDocument()
+    expect(screen.getByText(/确认码|verificationCode/)).toBeInTheDocument()
+    expect(screen.getByText('BrowserInstances.autoApprovalUnavailable')).toBeInTheDocument()
+    expect(screen.queryByText('Previous Page')).not.toBeInTheDocument()
+    expect(screen.queryByText('Old pairing record')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /BrowserInstances.others/ }))
+    expect(screen.getByText('Previous Page')).toBeInTheDocument()
+    expect(screen.queryByText('Old pairing record')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /BrowserInstances.current/ }))
+    expect(screen.queryByTitle('Current Page')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /BrowserInstances.pendingApproval/ }))
+    expect(screen.queryByText(/确认码|verificationCode/)).not.toBeInTheDocument()
+  })
+
+  it('shows a distinct message when automatic connection is disabled', () => {
+    mocks.useBrowserInstances.mockReturnValue({
+      instances: [],
+      history: [],
+      pending: [pairingRequest({ id: 'pending-disabled', code: '111222' })],
+      loading: false,
+      error: '',
+      historyError: '',
+      autoApprovalErrors: { 'pending-disabled': { kind: 'disabled' } },
+    })
+    render(<BrowserInstancesPanel />)
+
+    expect(screen.getByText('BrowserInstances.autoApprovalDisabled')).toBeInTheDocument()
+  })
+
+  it('offline instance cards show restore and call YTray history restore', async () => {
+    mocks.useBrowserInstances.mockReturnValue({
+      ...emptyBrowserState(),
+      history: [historyInstance({ id: 'hist-1', name: 'Saved Browser', badge: 'A' })],
+    })
+    render(<BrowserInstanceCard instance={baseInstance({ id: 'device-1', online: false, name: '浏览器 A' })} />)
+    const restore = screen.getByLabelText('BrowserInstances.restore')
+    expect(restore).not.toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'BrowserInstances.focus' })).not.toBeInTheDocument()
+    fireEvent.click(restore)
+    await waitFor(() => {
+      expect(mocks.restoreBrowserHistory).toHaveBeenCalledWith('hist-1')
+      expect(mocks.success).toHaveBeenCalledWith(expect.stringContaining('restoreStarted'))
+    })
+  })
+
+  it('restores the selected YTray history instance', async () => {
+    mocks.useBrowserInstances.mockReturnValue({
+      instances: [],
+      history: [historyInstance({ name: 'Saved Browser' })],
+      pending: [],
+      loading: false,
+      error: '',
+      historyError: '',
+      autoApprovalErrors: {},
+    })
+    render(<BrowserInstancesPanel />)
+
+    fireEvent.click(screen.getByRole('button', { name: /BrowserInstances.others/ }))
+    expect(screen.getByText('BrowserInstances.statusStopped')).toBeInTheDocument()
+    fireEvent.click(screen.getByLabelText('BrowserInstances.restore'))
+    await waitFor(() => {
+      expect(mocks.restoreBrowserHistory).toHaveBeenCalledWith('00000000-0000-4000-8000-000000000001')
+      expect(mocks.success).toHaveBeenCalledWith(expect.stringContaining('restoreStarted'))
+    })
+  })
+
+  it('shows failed status on failed history rows', () => {
+    mocks.useBrowserInstances.mockReturnValue({
+      instances: [],
+      history: [historyInstance({ status: 'failed', pageTitle: 'Broken Browser' })],
+      pending: [],
+      loading: false,
+      error: '',
+      historyError: '',
+      autoApprovalErrors: {},
+    })
+    render(<BrowserInstancesPanel />)
+
+    fireEvent.click(screen.getByRole('button', { name: /BrowserInstances.others/ }))
+    expect(screen.getByText('Broken Browser')).toBeInTheDocument()
+    expect(screen.getByText('BrowserInstances.statusFailed')).toBeInTheDocument()
+  })
+
+  it('keeps history visible but disables restore when YTray exits', () => {
+    mocks.useBrowserInstances.mockReturnValue({
+      instances: [],
+      history: [historyInstance()],
+      pending: [],
+      loading: false,
+      error: '',
+      historyError: 'YTray unavailable',
+      autoApprovalErrors: {},
+    })
+    render(<BrowserInstancesPanel />)
+
+    expect(screen.getByText('BrowserInstances.ytrayUnavailable')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /BrowserInstances.others/ }))
+    expect(screen.getByLabelText('BrowserInstances.restore')).toBeDisabled()
+  })
+})

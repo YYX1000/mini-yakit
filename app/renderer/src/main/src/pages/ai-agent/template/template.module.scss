@@ -1,0 +1,422 @@
+// #region QSInputTextarea
+.qs-input-textarea {
+  padding: 0;
+  width: 100%;
+  min-height: 20px !important;
+  position: relative;
+}
+textarea.qs-input-textarea {
+  line-height: 20px;
+  color: var(--Colors-Use-Neutral-Text-1-Title);
+}
+// #endregion
+
+// #region AIChatTextarea
+.ai-chat-textarea {
+  width: 100%;
+  min-height: 124px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  container-type: inline-size;
+  container-name: ai-chat-textarea;
+
+  &:focus-within {
+    min-height: 124px;
+    flex-shrink: 0;
+  }
+
+  border-radius: 12px;
+  position: relative;
+  .settings-button:global(.ant-btn-icon-only) {
+    width: 24px;
+  }
+  .ai-chat-textarea-footer {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    overflow: hidden;
+    justify-content: space-between;
+    padding: 6px 11px;
+    :global {
+      .ant-select {
+        background: transparent;
+        border-radius: 6px;
+      }
+      .ant-select .ant-select-selector {
+        background: transparent;
+        border: none;
+        box-shadow: none;
+        border-radius: 6px;
+      }
+      .ant-select-single:not(.ant-select-customize-input) .ant-select-selector {
+        padding: 2px 6px;
+      }
+      .ant-select.ant-select-single:not(.ant-select-disabled):hover,
+      .ant-select.ant-select-open,
+      .ant-select.ant-select-focused:not(.ant-select-disabled) {
+        background-color: var(--Colors-Use-Neutral-Bg-Hover);
+      }
+      .ant-select.ant-select-single:not(.ant-select-disabled):hover .ant-select-selector,
+      .ant-select.ant-select-open .ant-select-selector,
+      .ant-select.ant-select-focused:not(.ant-select-disabled) .ant-select-selector {
+        background: transparent;
+        border: none;
+        box-shadow: none;
+      }
+    }
+    %self-adaptive {
+      display: flex;
+      overflow: hidden;
+    }
+    .review-rule-self-adaptive {
+      @extend %self-adaptive;
+      flex-shrink: 0;
+    }
+    .footer-left {
+      @extend %self-adaptive;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 1;
+    }
+    .footer-right {
+      @extend %self-adaptive;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 2;
+    }
+  }
+
+  .divider-style {
+    width: 1px;
+    height: 12px;
+    flex-shrink: 0;
+    background-color: var(--Colors-Use-Neutral-Border);
+  }
+}
+
+.dragging-from-tree {
+  outline: 1px dashed var(--Colors-Use-Main-Primary);
+  border-radius: 8px;
+  .drag-hint {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    border-radius: 8px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    pointer-events: none;
+
+    font-size: 14px;
+    color: var(--Colors-Use-Main-Primary);
+    background: var(--yakit-colors-Main-0);
+    backdrop-filter: blur(2px);
+  }
+}
+
+.input-with-summary {
+  position: relative;
+
+  @container ai-chat-content (width > 1152px) {
+    // 左列伸入预留的留白，同时参与高度计算，避免短输入框裁掉最底部的标签。
+    display: grid;
+    grid-template-columns: 0 minmax(0, 1fr);
+
+    > .textarea-wrapper {
+      grid-area: 1 / 2;
+      align-self: start;
+    }
+  }
+}
+
+.material-side-add:global(.ant-btn.ant-btn-default.ant-btn-icon-only) {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px dashed var(--Colors-Use-Neutral-Border);
+  border-radius: 50%;
+  background: var(--Colors-Use-Basic-Background);
+
+  svg {
+    color: var(--Colors-Use-Neutral-Disable);
+  }
+}
+
+.textarea-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid var(--Colors-Use-Neutral-Bg-Hover);
+  background: var(--Colors-Use-Basic-Background);
+  padding: 12px;
+  border-radius: 24px;
+  min-height: 94px;
+  flex-shrink: 0;
+  /* Shadows/xl24 */
+  box-shadow: 0 2px 24px 0 var(--Colors-Use-Basic-Shadow);
+
+  &:focus-within {
+    min-height: 94px;
+    flex-shrink: 0;
+  }
+  .textarea-textarea {
+    max-height: 100px !important;
+    color: var(--Colors-Use-Neutral-Text-1-Title);
+  }
+  @mixin icon-only-selector {
+    --ai-footer-selector-label-display: none;
+    flex-shrink: 0;
+
+    :global {
+      .ant-select.ant-select-single.ant-select-borderless:not(.ant-select-customize-input) .ant-select-selector {
+        width: 24px;
+        height: 24px;
+        padding: 4px;
+      }
+
+      .ant-select-single.ant-select-show-arrow .ant-select-selector .ant-select-selection-item,
+      .ant-select-single.ant-select-show-arrow .ant-select-selector .ant-select-selection-placeholder {
+        padding-inline-end: 0;
+      }
+
+      .ant-select-arrow {
+        display: none;
+      }
+
+      .ant-select-clear {
+        inset-inline-end: 2px;
+        background: var(--Colors-Use-Neutral-Bg-Hover);
+      }
+    }
+  }
+
+  .footer {
+    display: flex;
+    gap: 4px;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 28px;
+
+    &:has(> .footer-right button[data-ai-context-usage]) {
+      --ai-footer-duration-detail-display: none;
+
+      > .footer-left .focus-mode-self-adaptive {
+        @include icon-only-selector;
+      }
+
+      &:has(> .footer-right [data-ai-running-status]) > .footer-left .model-self-adaptive {
+        @include icon-only-selector;
+      }
+
+      > .footer-left {
+        .focus-mode-self-adaptive :global(.ant-select-clear) {
+          display: none;
+        }
+
+        .settings-button:global(.ant-btn) {
+          width: 24px;
+          padding: 0;
+          gap: 0;
+
+          .settings-label {
+            display: none;
+          }
+        }
+      }
+    }
+
+    .footer-status-items {
+      display: contents;
+    }
+
+    .footer-left,
+    .footer-right {
+      :global(.ant-select.ant-select-borderless) {
+        border-radius: 9999px;
+      }
+    }
+
+    .footer-left {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex: 1;
+      min-width: 0;
+      line-height: 16px;
+
+      :global(.ant-select.ant-select-borderless) {
+        height: 24px;
+      }
+
+      :global(.ant-btn.ant-btn-default.ant-btn-icon-only) {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        border-radius: 50%;
+
+        :global(.ant-btn-icon) {
+          display: flex;
+          align-items: center;
+        }
+      }
+
+      .model-self-adaptive,
+      .focus-mode-self-adaptive {
+        display: flex;
+        min-width: 0;
+        max-width: 100%;
+      }
+
+      .focus-mode-self-adaptive {
+        max-width: min(100%, 180px);
+      }
+
+      .footer-more-button {
+        flex-shrink: 0;
+
+        &[aria-expanded='true']:global(.ant-btn) {
+          background: var(--Colors-Use-Neutral-Bg-Hover);
+          border-color: transparent;
+
+          svg {
+            color: var(--Colors-Use-Neutral-Text-3-Secondary);
+          }
+        }
+      }
+
+      .material-add:global(.ant-btn.ant-btn-default.ant-btn-icon-only) {
+        flex-shrink: 0;
+        border: 0;
+        background: var(--Colors-Use-Neutral-Bg-Hover);
+
+        &:hover,
+        &:active,
+        &[data-menu-open='true'] {
+          background: var(--Colors-Use-Main-Bg);
+          box-shadow: 0 0 0 2px var(--Colors-Use-Main-Focus);
+
+          svg {
+            color: var(--Colors-Use-Main-Primary);
+          }
+        }
+      }
+    }
+    .footer-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 4px;
+      max-width: 100%;
+      margin-inline-start: auto;
+
+      .queue-send-btn {
+        flex-shrink: 0;
+      }
+
+      .round-btn {
+        flex-shrink: 0;
+        width: 24px;
+        svg {
+          width: 14px;
+          height: 14px;
+        }
+      }
+    }
+
+    @container ai-chat-textarea (width < 864px) {
+      .footer-right {
+        .queue-send-btn:global(.ant-btn) {
+          width: 24px;
+          padding: 0;
+
+          .queue-send-label {
+            display: none;
+          }
+        }
+      }
+    }
+
+    @container ai-chat-textarea (width < 640px) {
+      > .footer-left {
+        .focus-mode-self-adaptive {
+          @include icon-only-selector;
+
+          :global(.ant-select-clear) {
+            display: none;
+          }
+        }
+
+        .settings-button:global(.ant-btn) {
+          width: 24px;
+          padding: 0;
+          gap: 0;
+
+          .settings-label {
+            display: none;
+          }
+        }
+      }
+
+      .footer-right {
+        --ai-footer-context-label-display: none;
+
+        .queue-send-btn:global(.ant-btn) {
+          display: none;
+        }
+      }
+    }
+
+    @container ai-chat-textarea (width < 500px) {
+      &:has(> .footer-right [data-ai-running-status]) > .footer-left {
+        --ai-footer-mode-count-full-display: none;
+        --ai-footer-mode-count-short-display: inline;
+      }
+    }
+
+    @container ai-chat-textarea (width < 450px) {
+      > .footer-left .model-self-adaptive {
+        @include icon-only-selector;
+      }
+    }
+  }
+}
+.footer-more-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  > *,
+  > .model-self-adaptive > div,
+  > .focus-mode-self-adaptive > div {
+    width: 100%;
+    min-width: 0;
+  }
+
+  > .settings-button:global(.ant-btn) {
+    justify-content: flex-start;
+    padding-inline: 5px;
+  }
+}
+
+.ai-chat-textarea,
+.footer-more-menu {
+  .settings-button:global(.ant-btn.ant-btn-default)[aria-expanded] {
+    border: 0;
+    border-radius: 9999px;
+
+    &:hover:not(:disabled),
+    &[aria-expanded='true'] {
+      background: var(--Colors-Use-Neutral-Bg-Hover);
+    }
+  }
+}
+
+// #endregion

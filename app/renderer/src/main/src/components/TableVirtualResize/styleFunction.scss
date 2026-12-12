@@ -1,0 +1,39 @@
+$yakit-color-token-names: (
+  blue: Blue,
+  cyan: Cyan,
+  green: Green,
+  grey: Neutral,
+  orange: Orange,
+  purple: Purple,
+  yellow: Yellow,
+);
+
+$color-mix-supports: '(background: color-mix(in srgb, #000 50%, #fff))';
+
+// 单色行参数 icon：默认 80，整行 hover 90（在 .check-circle-icon-colored 内 @include）
+@mixin colored-row-params-icon() {
+  @each $type, $tokenName in $yakit-color-token-names {
+    :global(.table-cell-bg-#{$type}) & {
+      color: var(--yakit-colors-#{$tokenName}-80) !important;
+    }
+
+    :global(.table-cell-bg-#{$type}.table-cell-row-hover) & {
+      color: var(--yakit-colors-#{$tokenName}-90) !important;
+    }
+  }
+}
+
+// 单色行操作 icon：默认 100，悬浮 icon 10（在 .action-btn-group 内 @include）
+@mixin colored-row-action-icon($icon-selector) {
+  @each $type, $tokenName in $yakit-color-token-names {
+    :global(.table-cell-bg-#{$type}) & {
+      #{$icon-selector} {
+        color: var(--yakit-colors-#{$tokenName}-100) !important;
+
+        &:hover {
+          color: var(--yakit-colors-#{$tokenName}-10) !important;
+        }
+      }
+    }
+  }
+}

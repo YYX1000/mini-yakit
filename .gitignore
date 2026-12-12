@@ -1,0 +1,94 @@
+.zcode/
+bins/database/*.gzip
+bins/yak.zip
+bins/engine-version.txt
+bins/engine-sha256.txt
+bins/engine-build-type.txt
+bins/yak_linux_amd64.zip
+bins/yak_linux_amd64
+bins/yak_darwin_amd64.zip
+bins/yak_darwin_amd64
+bins/yak_windows_amd64.zip
+bins/yak_windows_amd64.exe
+bins/scripts/google-chrome-plugin.zip
+
+*~
+*.un~
+.idea/
+.idea/*
+.DS_Store
+*.db
+*.sock
+*.exe
+*.exe~
+releases/*
+releases/
+release-node/
+*.sqlite3
+data.yml
+vendor/
+node_modules/
+server/cmd/server
+hidsnode/cmd/hids-agent
+# config for palm
+# palm.yaml
+# palm.yml
+hids.yaml
+logagent.yaml
+logagent.yml
+www
+cve-data/
+*.log
+*.log.*
+pgdata/
+materials/
+materials/*
+xray-temp/
+server_darwin_amd64
+ca.crt
+ca.key
+yak-mitm-ca.key
+yak-mitm-ca.crt
+./xray/
+deploy/palm-base/awdtools/
+wizard/palm-server/
+wizard/dist/
+*.mmdb
+release/
+package-lock.json
+.bashrc
+yarn.lock
+.vscode/
+.history/
+.serena/
+.ci-changed-files-list.txt
+pr-ci-changed-files-list.txt
+/reports/mitm-perf/
+/reports/e2e-electron/
+/reports/junit.xml
+*.tsbuildinfo
+.mimosa/
+.omx/
+
+# Generated theme css
+app/renderer/src/main/public/theme.css
+
+# 已废弃的 Link 独立渲染端（源码已并入主渲染端）：忽略本地残留，避免合并后以未跟踪文件出现
+/app/renderer/engine-link-startup/
+
+# Electron build outputs
+/dist/electron/
+/dist/.electron-*/
+/reports/electron-build/
+
+# Release pipeline sources and intermediate files
+!/scripts/release/
+!/scripts/release/**
+.release/
+.release-render.tgz
+
+# local engine cache and UI preview screenshots
+/cache/
+/reports/ui-preview*.png
+
+/reports/*.png

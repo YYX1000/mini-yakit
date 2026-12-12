@@ -1,0 +1,10 @@
+export type ChatDataStoreKey =
+  | 'aiChatDataStore'
+  | 'knowledgeBaseDataStore'
+  | 'histroyAiStore'
+  | 'FlowAiStore'
+  | 'irifyAiCodeAuditPageAiStore'
+  | 'irifyRuleGenPageAiStore'
+  | 'yakRunnerPageAiStore'
+  | 'WebFuzzerAiStore'
+  | 'unknown'

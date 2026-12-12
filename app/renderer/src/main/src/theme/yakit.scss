@@ -1,0 +1,13 @@
+@use './componentsTheme/antdCssVar.scss';
+@use './componentsTheme/form.scss';
+@use './yakitBase.scss';
+
+html[data-theme='light'] {
+  --mitm-bg-image: url('../assets/mitm-bg-light.png');
+  --mitm-bg-color: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0) 21.72%,
+    rgba(255, 255, 255, 0.6) 37.87%,
+    #fff 102.46%
+  );
+}

@@ -1,0 +1,202 @@
+import { useCreation, useMemoizedFn } from 'ahooks'
+import {
+  AIChatQSDataTypeEnum,
+  type ChatReferenceMaterialPayload,
+  type ChatStream,
+} from '@/pages/ai-re-act/hooks/aiRender'
+import { type CSSProperties, type FC, useRef, useEffect, useMemo, memo, useState } from 'react'
+import styles from './AIGroupStreamCard.module.scss'
+import classNames from 'classnames'
+import useClickFocus from '../../../ai-re-act/hooks/useClickFocus'
+import { useCurrentRawData, useCurrentStore } from '@/pages/ai-re-act/hooks/useCurrentDataBySession'
+import { useStore } from 'zustand'
+import type { AIGroupStreamCardHeardWrapperProps, AIGroupStreamCardListWrapperProps } from './type'
+import useAINodeLabel from '@/pages/ai-re-act/hooks/useAINodeLabel'
+import AIGroupStreamCardHeard, { isThoughtHeaderStreaming } from './aiGroupStreamCardHeard/AIGroupStreamCardHeard'
+import AIGroupStreamCardList from './aiGroupStreamCardList/AIGroupStreamCardList'
+import { useTypedStream } from '../aiChatListItem/StreamingChatContent/hooks/useTypedStream'
+import { AIReferenceNode } from '@/pages/ai-re-act/aiReActChatContents/AIReActChatContents'
+import { AI_STREAM_THOUGHT_NODE_ID } from '@/pages/ai-re-act/hooks/defaultConstant'
+import { useUiExpand } from '@/pages/ai-re-act/hooks/useUiExpand'
+
+export const Code: FC<{ code: ChatReferenceMaterialPayload; style: CSSProperties }> = ({ code, style }) => {
+  return (
+    <pre className={styles['code-wrapper']} style={style}>
+      {code.map((item, index) => (
+        <code key={`${item.event_uuid}-${index}`}>{item.payload}</code>
+      ))}
+    </pre>
+  )
+}
+
+export const AIGroupStreamNode: FC<{
+  itemData: ChatStream
+  renderNum: number
+  seqNo: string
+  sessionId: string
+}> = memo(({ itemData, renderNum, seqNo, sessionId }) => {
+  // 仅获取用于显示的 content（已应用打字效果）
+  const { content } = useTypedStream({
+    getContent: () => itemData.data.content,
+    getStatus: () => itemData.data.status,
+    disableTyping: itemData.data.NodeId === AI_STREAM_THOUGHT_NODE_ID,
+  })
+
+  const { getLabelByParams } = useAINodeLabel()
+
+  const nodeLabel = useCreation(() => {
+    if (!itemData) return
+    switch (itemData.type) {
+      case AIChatQSDataTypeEnum.STREAM:
+        return getLabelByParams(itemData.data?.NodeIdVerbose)
+
+      default:
+        return ''
+    }
+  }, [])
+
+  const hidden = useCreation(() => {
+    return !itemData?.reference?.length
+  }, [renderNum, itemData?.reference?.length])
+
+  return (
+    <div
+      className={classNames(styles['single-stream-text'], {
+        [styles['single-stream-text-thought']]: itemData.data.NodeId === AI_STREAM_THOUGHT_NODE_ID,
+      })}
+    >
+      {seqNo}
+      {content}
+      {!hidden && (
+        <AIReferenceNode
+          referenceList={itemData.reference || []}
+          sessionId={sessionId}
+          title={`${seqNo}${nodeLabel}`}
+        />
+      )}
+    </div>
+  )
+})
+
+export const STREAM_MASK_THRESHOLD = 170
+
+const AIGroupStreamCard: FC<{
+  token: string
+}> = memo(({ token }) => {
+  const { ref: containerRef, isFocus } = useClickFocus<HTMLDivElement>()
+  const store = useCurrentStore()
+  const nodeId = useStore(store, (state) => state.groups[token]?.nodeId)
+  const isThought = nodeId === AI_STREAM_THOUGHT_NODE_ID
+  const [expand, setExpand] = useUiExpand(token, !isThought)
+
+  return (
+    <div
+      className={classNames(styles.container, {
+        [styles['container-focus']]: isFocus && !isThought,
+      })}
+      ref={containerRef}
+    >
+      <AIGroupStreamCardHeardWrapper expand={expand} setExpand={setExpand} token={token} />
+      <AIGroupStreamCardListWrapper expand={expand} token={token} isThought={isThought} />
+    </div>
+  )
+})
+export default AIGroupStreamCard
+
+const AIGroupStreamCardListWrapper: React.FC<AIGroupStreamCardListWrapperProps> = memo((props) => {
+  const { expand, token, isThought } = props
+  const store = useCurrentStore()
+  const childrenTokens = useStore(store, (state) => state.groups[token]?.childrenTokens || [])
+  return <AIGroupStreamCardList expand={expand} childrenTokens={childrenTokens} isThought={isThought} />
+})
+const AIGroupStreamCardHeardWrapper: React.FC<AIGroupStreamCardHeardWrapperProps> = memo((props) => {
+  const { expand, setExpand, token } = props
+
+  const { getLabelByParams } = useAINodeLabel()
+
+  const perHasNext = useRef<boolean>(true)
+
+  const store = useCurrentStore()
+  const rawData = useCurrentRawData()
+  const chatLength = useStore(store, (state) => state.chatElements.length)
+  const renderNum = useStore(store, (state) => state.groups[token]?.renderNum)
+  const childrenTokensLength = useStore(store, (state) => state.groups[token]?.childrenTokens.length || 0)
+  const persistKey = useStore(store, (state) => state.groups[token]?.childrenTokens[0] || token)
+
+  /** 可能存在第一次拿到的数据为undefined  */
+  const groupData = useCreation(() => {
+    return rawData.contents.get(token)
+  }, [renderNum])
+
+  const lastToken = useCreation(() => {
+    if (!groupData) return ''
+    switch (groupData.type) {
+      case AIChatQSDataTypeEnum.STREAM_GROUP:
+        return groupData.data.lastToken
+
+      default:
+        return ''
+    }
+  }, [renderNum])
+
+  const lastItemRenderNum = useStore(store, (state) => state.items[lastToken]?.renderNum)
+
+  const isLastActiveGroup = useCreation(() => {
+    if (expand === false) return false
+    if (perHasNext.current === false) return false
+    perHasNext.current = store.getState().chatElements[chatLength - 1]?.token === token
+    return perHasNext.current
+  }, [chatLength])
+
+  const { nodeId, nodeLabel } = useCreation(() => {
+    if (!groupData) return { nodeId: undefined, nodeLabel: '' }
+    switch (groupData.type) {
+      case AIChatQSDataTypeEnum.STREAM_GROUP:
+        return { nodeId: groupData.data.NodeId, nodeLabel: getLabelByParams(groupData.data.NodeIdVerbose) }
+
+      default:
+        return { nodeId: undefined, nodeLabel: '' }
+    }
+  }, [renderNum])
+
+  useEffect(() => {
+    if (nodeId === AI_STREAM_THOUGHT_NODE_ID) return
+    if (isLastActiveGroup) {
+      setExpand(false)
+    }
+  }, [isLastActiveGroup, nodeId])
+
+  const readLastStream = useMemoizedFn((): ChatStream | undefined => {
+    if (!lastToken) return undefined
+    const item = rawData.contents.get(lastToken)
+    if (!item || item.type !== AIChatQSDataTypeEnum.STREAM) return undefined
+    return item
+  })
+
+  const [lastItem, setLastItem] = useState<ChatStream | undefined>(() => readLastStream())
+  // status 原地改写时 lastItem 引用不变；在本层读出原始布尔下传，才能打穿 ThoughtHeard 的 memo
+  const streaming = isThoughtHeaderStreaming(lastItem)
+
+  useEffect(() => {
+    setLastItem(readLastStream())
+  }, [lastToken, lastItemRenderNum, renderNum])
+
+  const shouldShowMask = useMemo(() => {
+    const contentLength = lastItem?.data?.content?.length || 0
+    return contentLength > STREAM_MASK_THRESHOLD
+  }, [lastItem?.data?.content?.length, lastItemRenderNum])
+
+  return (
+    <AIGroupStreamCardHeard
+      expand={expand}
+      setExpand={setExpand}
+      lastItem={lastItem}
+      streaming={streaming}
+      nodeId={nodeId}
+      nodeLabel={nodeLabel}
+      shouldShowMask={shouldShowMask}
+      childrenTokensLength={childrenTokensLength}
+      persistKey={persistKey}
+    />
+  )
+})
