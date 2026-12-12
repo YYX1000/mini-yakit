@@ -2,9 +2,13 @@
 
 > **一句话**：把渗透 / 红队复测中的「请求-响应取证」自动化，让智能体直接产出可写进报告的截图证据。
 
+## 简介
+
+mini-yakit 是一个面向**授权安全测试**的取证工具：它把真实的 Web Fuzzer 引擎和真实 GUI 页面包进一个 Docker 容器，再通过 MCP 暴露少量核心工具，让智能体（如 Claude Code）可以「发请求 → 执行 → 截图」，直接拿到带时间水印、请求/响应同屏的截图证据。
+
 **适用边界**：仅用于**已授权目标**的 Web 请求验证、复测和取证；不用于批量扫描、自动化攻击编排、未授权目标测试，也不适合多智能体并发。它是**单 GUI 实例、共享状态**的取证工具，不是每个智能体独立的沙箱。
 
-## 术语与前提
+### 术语与前提
 
 | 术语 | 含义 |
 | --- | --- |
@@ -18,7 +22,7 @@
 
 前提：Docker（或本地 Electron 开发环境）、Node.js >= 22（运行 stdio 代理）、一个 MCP 客户端；测试目标必须在授权范围内。
 
-## 为什么需要它
+## 优势
 
 渗透 / 红队流程中，真正耗时的是证据整理：
 
@@ -27,17 +31,26 @@
 - 复测要重新找请求包、重新发、再截图
 - 报告里还要把图、请求、响应、任务 ID 对上
 
-手工一个证据点 1-3 分钟很常见，几十个点就是几个小时，还容易截断、对不上、缺时间戳。
-
-本项目把链路压缩成：
+手工一个证据点 1-3 分钟很常见，几十个点就是几个小时，还容易截断、对不上、缺时间戳。本项目把这条链路压缩成三步：
 
 ```text
 create_web_fuzzer_tabs → execute_web_fuzzer_tab → screenshot
 ```
 
-请求由真实 Web Fuzzer 引擎发出，截图为真实 GUI 页面。
+请求由真实 Web Fuzzer 引擎发出，截图为真实 GUI 页面，自动化只负责驱动，不伪造证据。
 
-## 真实 GUI 证据 vs 文本证据
+### 核心能力
+
+| 能力 | 说明 |
+| --- | --- |
+| 真实 GUI 证据 | 截取实际 Web Fuzzer 页面，请求/响应同屏 |
+| 原始请求可重放 | 请求保存在标签里，可重复执行、复测 |
+| 长响应分片 | `line` / `ratio` 精确定位；默认一次返回 4 张图 |
+| 时间水印 | 截图自带本地时间水印 |
+| MCP 自动化 | 智能体无需驱动 GUI，直接调用 5 个核心工具 |
+| Docker 单端口 | 容器内 Xvfb 运行 GUI，只暴露 MCP 11432 |
+
+### 为什么选 GUI 截图
 
 | 方案 | 优点 | 代价 | 适合 |
 | --- | --- | --- | --- |
@@ -47,7 +60,34 @@ create_web_fuzzer_tabs → execute_web_fuzzer_tab → screenshot
 
 本项目选择 GUI 截图，优先保证**报告证据的评审认可度**；代价是更重、更不稳定，且不适合高并发。
 
-## 效果示例
+## 使用方案
+
+整体方案分三层：
+
+```text
+智能体 ──MCP(stdio)── MCP 代理(5 工具) ──HTTP── 容器内引擎 MCP(11432)
+                                                └── Electron + Xvfb + Web Fuzzer GUI
+```
+
+- 宿主机只运行一个轻量 stdio 代理，不直接暴露引擎的全部能力。
+- 容器内运行真实 GUI，请求实际发出、响应实际渲染，截图由 GUI 侧完成。
+- 一次取证只需串行调用 create → execute → screenshot 三个工具。
+
+### 单 GUI 实例与并发限制（重要）
+
+- 一个容器只有一个 Electron 窗口、一个 Xvfb 显示、一个 Web Fuzzer 工作区。
+- 所有智能体 / 调用**共享**标签、当前选中、编辑器滚动位置和截图状态。
+- 并发调用可能交错：
+  - A 的 `screenshot` 可能截到 B 的标签或滚动位置
+  - `execute_web_fuzzer_tab` 可能作用于当前可见标签
+  - `close_web_fuzzer_tabs` 可能删掉其他任务的标签
+- 建议：
+  - 一个容器只给一个智能体使用
+  - 调用串行化，不要并发 create / execute / screenshot
+  - 需要并行时，每个智能体一个容器，或改用 `http_fuzzer` 文本模式
+- **Docker 提供进程隔离，但不是“每个智能体独立沙箱”**。
+
+## 效果
 
 以 `https://www.baidu.com/` 的 `GET /` 为例：实际 GUI 中同时显示请求和 200 响应，默认 4 张图覆盖返回包的顶部 / 1/3 / 2/3 / 底部。
 
@@ -62,32 +102,7 @@ create_web_fuzzer_tabs → execute_web_fuzzer_tab → screenshot
 
 > 截图来自真实 Web Fuzzer 页面；目标为公开站点，仅用于展示。
 
-## 核心能力
-
-| 能力 | 说明 |
-| --- | --- |
-| 真实 GUI 证据 | 截取实际 Web Fuzzer 页面，请求/响应同屏 |
-| 原始请求可重放 | 请求保存在标签里，可重复执行、复测 |
-| 长响应分片 | `line` / `ratio` 精确定位；默认一次返回 4 张图 |
-| 时间水印 | 截图自带本地时间水印 |
-| MCP 自动化 | 智能体无需驱动 GUI，直接调用 5 个核心工具 |
-| Docker 单端口 | 容器内 Xvfb 运行 GUI，只暴露 MCP 11432 |
-
-## 单 GUI 实例与并发限制（重要）
-
-- 一个容器只有一个 Electron 窗口、一个 Xvfb 显示、一个 Web Fuzzer 工作区。
-- 所有智能体 / 调用**共享**标签、当前选中、编辑器滚动位置和截图状态。
-- 并发调用可能交错：
-  - A 的 `screenshot` 可能截到 B 的标签或滚动位置
-  - `execute_web_fuzzer_tab` 可能作用于当前可见标签
-  - `close_web_fuzzer_tabs` 可能删掉其他任务的标签
-- 建议：
-  - 一个容器只给一个智能体使用
-  - 调用串行化，不要并发 create / execute / screenshot
-  - 需要并行时，每个智能体一个容器，或改用 `http_fuzzer` 文本模式
-- **Docker 提供进程隔离，但不是“每个智能体独立沙箱”**。
-
-## 快速开始（新手 5 分钟）
+## 使用方案：快速开始（新手 5 分钟）
 
 ### 前置条件
 
@@ -99,7 +114,21 @@ create_web_fuzzer_tabs → execute_web_fuzzer_tab → screenshot
 ### 1. 启动容器
 
 ```bash
-NPM_REGISTRY=https://registry.npmmirror.com docker compose up -d --build
+docker compose up -d
+```
+
+也可以运行一键安装脚本（自动检查 Docker / Docker Compose、拉取镜像并启动）：
+
+```bash
+bash install.sh                                          # Linux / macOS
+powershell -ExecutionPolicy Bypass -File .\install.ps1   # Windows
+```
+
+首次启动会先拉取固定 digest 的预构建镜像，比在本地构建快得多；需要在本地从源码构建时：
+
+```bash
+NPM_REGISTRY=https://registry.npmmirror.com \
+  docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 ```
 
 确认：
@@ -152,7 +181,9 @@ claude mcp list
 - 截图为空 / 截到别的标签：是否多智能体并发？请串行调用或一容器一智能体。
 - 长响应不全：用 `{"line":3000}` 或 `{"ratio":0.5}` 定位。
 
-## MCP 工具
+## 使用方案：MCP 工具与证据工作流
+
+### MCP 工具
 
 | 工具 | 作用 |
 | --- | --- |
@@ -162,7 +193,7 @@ claude mcp list
 | `query_web_fuzzer_execution_result` | 查询任务响应摘要 |
 | `close_web_fuzzer_tabs` | 关闭测试标签 |
 
-### screenshot
+#### screenshot 参数
 
 ```json
 { "line": 3000 }   // 返回包定位到第 3000 行
@@ -172,7 +203,7 @@ claude mcp list
 
 > 截图依赖运行中且已连接引擎的前端；单前端更稳定。
 
-## 证据工作流
+### 证据工作流
 
 1. `create_web_fuzzer_tabs`
 2. `execute_web_fuzzer_tab`
@@ -201,7 +232,18 @@ finding-001/
 - 截图可能含 Cookie / Token / 内网地址，注意脱敏、访问控制和加密存储
 - 建议增加目标 allowlist、调用审计和人工确认
 
-## 附录：体积、上游与许可证
+## 附录：镜像地址、体积、上游与许可证
+
+### 镜像地址
+
+| 仓库 | 地址 | 说明 |
+| --- | --- | --- |
+| 阿里云 ACR（推荐） | `crpi-d5ts35sahu1srny4.cn-heyuan.personal.cr.aliyuncs.com/mini-yakit/mini-yakit:latest` | 公开，国内直连，无需代理 |
+| GitHub GHCR | `ghcr.io/yyx1000/mini-yakit:latest` | 私有包，需 `docker login ghcr.io`；国内建议走代理 |
+
+可用标签：`latest`、`1.4.9-1204`。阿里云仓库公开可直接拉取；GHCR 为私有包，拉取前需先登录。
+
+`docker-compose.yml` 固定到 `latest` 的 digest（`sha256:8d3936b5...`），保证每次部署的是同一镜像；镜像更新后替换 digest 即可。
 
 ### 体积
 

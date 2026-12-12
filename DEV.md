@@ -82,6 +82,28 @@ docker build \
 - `/root/.cache/yarn` 使用 BuildKit cache mount，依赖清单不变时不会重复下载
 - 当前镜像约 **875MB**，运行中可写层约 **253MB**（解压后的 yak 引擎约 209MB）
 
+### 推送镜像
+
+阿里云 ACR **不接受** BuildKit 默认附带的 attestation 清单（报错
+`unknown manifest class for application/vnd.oci.empty.v1+json`），推送前需用
+buildx 生成不带 provenance/sbom 的单平台 manifest（层会复用，不会重传）：
+
+```bash
+REG=crpi-d5ts35sahu1srny4.cn-heyuan.personal.cr.aliyuncs.com/mini-yakit/mini-yakit
+
+# 先本地构建（compose 会把镜像打成 $REG:latest）
+docker compose -f docker-compose.yml -f docker-compose.build.yml build
+
+printf "FROM $REG:latest\n" | docker buildx build \
+  --provenance=false --sbom=false --platform linux/amd64 \
+  --push -t "$REG:latest" -
+
+# 同一 manifest 打版本标签
+docker buildx imagetools create -t "$REG:1.4.9-1204" "$REG:latest"
+```
+
+GHCR 可以直接 `docker push`（默认 OCI index 可被接受）。
+
 ## 项目结构
 
 | 模块 | 路径 | 作用 | 端口 |

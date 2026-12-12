@@ -1,13 +1,8 @@
 services:
   mini-yakit:
-    build:
-      context: .
-      args:
-        # 可固定引擎版本；默认跟随 latest
-        YAK_ENGINE_VERSION: latest
-        # 国内可设置：NPM_REGISTRY=https://registry.npmmirror.com docker compose up -d --build
-        NPM_REGISTRY: "${NPM_REGISTRY:-}"
-    image: mini-yakit:latest
+    # 固定到具体 digest，保证可重复部署；首次启动自动拉取
+    image: crpi-d5ts35sahu1srny4.cn-heyuan.personal.cr.aliyuncs.com/mini-yakit/mini-yakit@sha256:8d3936b5d2152a758f7143ddee0c39ace7a841d5953f17aefad573f0a6e1fa5f
+    pull_policy: missing
     # 只在本机回环暴露 MCP，避免把“可发送任意 HTTP 请求”的能力开放到公网
     ports:
       - "127.0.0.1:11432:11432"

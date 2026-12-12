@@ -1,0 +1,13 @@
+# 本地从源码构建 / 开发用
+#   docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+services:
+  mini-yakit:
+    # 构建产物需要 tag 引用（compose 的 build 不能配合 digest）
+    image: crpi-d5ts35sahu1srny4.cn-heyuan.personal.cr.aliyuncs.com/mini-yakit/mini-yakit:latest
+    build:
+      context: .
+      args:
+        # 可固定引擎版本；默认跟随 latest
+        YAK_ENGINE_VERSION: latest
+        # 国内可设置：NPM_REGISTRY=https://registry.npmmirror.com
+        NPM_REGISTRY: "${NPM_REGISTRY:-}"
