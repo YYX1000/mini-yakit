@@ -1,0 +1,63 @@
+name: package
+
+# push tag（v*）时打包并发布 Release；push master 或手动触发时只上传 artifact
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 计算版本号
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION="dev-${GITHUB_SHA::7}"
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "版本: $VERSION"
+
+      - name: 构建安装包（README / mcp / docs / compose / 安装脚本）
+        run: |
+          set -euo pipefail
+          mkdir -p dist staging/mini-yakit
+          cp README.md LICENSE.md UPSTREAM.md install.sh install.ps1 docker-compose.yml staging/mini-yakit/
+          cp -r mcp docs staging/mini-yakit/
+          ( cd staging && zip -qr "../dist/mini-yakit-${VERSION}.zip" mini-yakit )
+          ( cd staging && tar -czf "../dist/mini-yakit-${VERSION}.tar.gz" mini-yakit )
+
+      - name: 构建源码包（全部代码，根目录 src/）
+        run: |
+          set -euo pipefail
+          git archive --format=zip --prefix=src/ -o "dist/mini-yakit-src-${VERSION}.zip" HEAD
+          git archive --format=tar --prefix=src/ HEAD | gzip -9 > "dist/mini-yakit-src-${VERSION}.tar.gz"
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: mini-yakit-packages-${{ env.VERSION }}
+          path: dist/*
+          if-no-files-found: error
+
+      - name: 发布 Release（仅 tag）
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/mini-yakit-${{ env.VERSION }}.zip
+            dist/mini-yakit-${{ env.VERSION }}.tar.gz
+            dist/mini-yakit-src-${{ env.VERSION }}.zip
+            dist/mini-yakit-src-${{ env.VERSION }}.tar.gz
+          generate_release_notes: true
