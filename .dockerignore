@@ -20,3 +20,4 @@ Dockerfile
 .dockerignore
 docker-compose.yml
 mcp
+docs

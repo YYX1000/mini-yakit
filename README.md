@@ -47,6 +47,21 @@ create_web_fuzzer_tabs → execute_web_fuzzer_tab → screenshot
 
 本项目选择 GUI 截图，优先保证**报告证据的评审认可度**；代价是更重、更不稳定，且不适合高并发。
 
+## 效果示例
+
+以 `https://www.baidu.com/` 的 `GET /` 为例：实际 GUI 中同时显示请求和 200 响应，默认 4 张图覆盖返回包的顶部 / 1/3 / 2/3 / 底部。
+
+<p align="center">
+  <img src="docs/images/baidu-4shots/baidu-0.png" width="48%" alt="顶部" />
+  <img src="docs/images/baidu-4shots/baidu-1.png" width="48%" alt="1/3" />
+</p>
+<p align="center">
+  <img src="docs/images/baidu-4shots/baidu-2.png" width="48%" alt="2/3" />
+  <img src="docs/images/baidu-4shots/baidu-3.png" width="48%" alt="底部" />
+</p>
+
+> 截图来自真实 Web Fuzzer 页面；目标为公开站点，仅用于展示。
+
 ## 核心能力
 
 | 能力 | 说明 |
